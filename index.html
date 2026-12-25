@@ -89,7 +89,7 @@ a.row:hover strong{text-decoration:underline}
 .group{font-weight:600;margin:14px 0 6px}
 #miss a{font-weight:600}
 footer{background:var(--land2);padding:18px 0 28px;font-size:14px;color:var(--dim)}
-footer p{margin:0 0 6px}
+footer p{margin:0 0 6px;text-wrap:pretty}
 footer a{color:inherit}
 @media(prefers-reduced-motion:no-preference){#mic.on svg{animation:p 1s infinite alternate}@keyframes p{to{opacity:.5}}}
 </style>
@@ -119,10 +119,8 @@ footer a{color:inherit}
 </div>
 </main>
 <footer><div class="in">
-<p>這是個人製作的查詢工具，不是中央氣象署的網站，預報資料以氣象署頁面為準。</p>
-<p><a href="sources.html">全臺灣各鄉鎮市區預報資料</a>：此開放資料依<a href="https://data.gov.tw/license" target="_blank" rel="noopener">政府資料開放授權條款</a>進行公眾釋出。</p>
-<p>地圖底圖：內政部國土測繪中心，臺灣通用電子地圖(套疊等高線)開放資料版，依政府資料開放授權條款使用；臺灣通用正射影像。</p>
-<p id="sent">其他地名查詢：© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap貢獻者</a>，ODbL授權。</p>
+<p>個人製作，非中央氣象署網站，預報以中央氣象署頁面為準。</p>
+<p><a href="sources.html">資料來源</a>：中央氣象署、國土測繪中心<span id="sent">、© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap貢獻者</a></span></p>
 </div></footer>
 <script src="core.js"></script>
 <script src="osm.js"></script>

@@ -270,7 +270,7 @@ function draw(a,pts,tw,keep){
 function caption(){
   const lost=M.base&&!M.ok&&M.bad.size&&![...M.tiles.values()].some(t=>!t.done);
   $('attr').hidden=!M.base||!!lost;if(M.base)$('attr').textContent=M.base.name;
-  $('cap').innerHTML='<b class="up"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>預報更新：每天5:30、11:30、17:30、23:30</b>點數字或名稱開預報，點地圖可移動查詢點'+(lost?'<small>底圖暫時讀不到，先用鄉鎮界線代替。</small>':'');
+  $('cap').innerHTML='<b class="up"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>每天5:30、11:30、17:30、23:30更新</b>點數字或名稱開預報，點地圖可移動查詢點'+(lost?'<small>底圖暫時讀不到，先用鄉鎮界線代替。</small>':'');
 }
 /* 圖磚：只載入看得到的；縮放時先把舊圖磚拉大縮小，停下來再換成合適的一層 */
 function tiles(S){

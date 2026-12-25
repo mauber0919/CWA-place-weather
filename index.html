@@ -170,7 +170,7 @@ function render(){
     const a=A[sel],one=A.length===1||f.chosen;$('miss').hidden=false;
     $('miss').innerHTML=(one?`「${esc(f.q)}」不在氣象署的地點表裡，用的是OpenStreetMap找到的位置：<b>${esc(a.name)}</b>(${esc(a.type)}，${esc(townName(a))})。`:`「${esc(f.q)}」不在氣象署的地點表裡，OpenStreetMap找到${A.length}個。`)+`位置不對的話，<a href="${esc(gmap(f.q))}" target="_blank" rel="noopener">在Google地圖找</a>，複製經緯度貼回上面的框。${f.back?` <button type="button" class="link" data-back>改看表裡的「${esc(f.back.approx)}」</button>`:''}<small>地點資料© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap貢獻者</a></small>`;
   }
-  const choose=!f.chosen&&(f.osm?A.length>1:many>3);
+  const choose=!f.chosen&&A.length>1&&(f.osm||many>3);
   if(A.length>1){
     $('who').hidden=false;$('whoT').textContent=choose?`「${f.q}」有${A.length}個地方，要查哪一個?`:'距離從哪裡算';
     $('who').querySelector('p').textContent=choose?'':f.osm?'不是這個的話，點一下就換。':'同名的地方不只一個，點一下就換。';

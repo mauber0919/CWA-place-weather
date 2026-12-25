@@ -91,7 +91,7 @@ footer a{color:inherit}
 <p id="cap" class="note" hidden></p>
 <div id="miss" class="warn" hidden></div>
 <div id="who" hidden><h2 id="whoT"></h2><p></p><div class="chips"></div></div>
-<div id="out"><div id="townBox" hidden><h2>鄉鎮預報</h2><p id="townNote"></p><ol id="towns"></ol><div id="api"></div></div>
+<div id="out"><div id="townBox" hidden><h2>鄉鎮預報</h2><p id="townNote"></p><ol id="towns"></ol></div>
 <div id="spotBox" hidden><h2 id="spotT">附近景點預報</h2><p id="spotNote"></p><ol id="spots"></ol><button class="more" id="more" hidden></button></div></div>
 <p id="alt" class="warn" hidden>附近有登山預報點。山上的溫度可能和鄉鎮預報差很多，兩個都看一下比較準。</p>
 <section class="browse"><h2>照類別找</h2><p>點一個類別，列出全部地點。</p>
@@ -101,7 +101,7 @@ footer a{color:inherit}
 <footer><div class="in">
 <p>這是個人製作的查詢工具，不是中央氣象署的網站。預報以氣象署頁面為準，距離是直線距離。</p>
 <p>鄉鎮的預報點是鄉鎮市區公所，山區地點離公所常有十幾公里以上，溫度可能差很多。</p>
-<p>提供機關/交通部中央氣象署<br>鄉鎮天氣預報-全臺灣各鄉鎮市區預報資料(F-D0047-093)，2026年12月25日下載。此開放資料依<a href="https://data.gov.tw/license" target="_blank" rel="noopener">政府資料開放授權條款</a>進行公眾釋出。</p>
+<p>鄉鎮預報點的座標：提供機關/交通部中央氣象署<br>鄉鎮天氣預報-全臺灣各鄉鎮市區預報資料(F-D0047-093)，2026年12月25日下載。此開放資料依<a href="https://data.gov.tw/license" target="_blank" rel="noopener">政府資料開放授權條款</a>進行公眾釋出。</p>
 <p>地圖底圖：內政部國土測繪中心，臺灣通用電子地圖(套疊等高線)開放資料版，依政府資料開放授權條款使用。</p>
 <p>表裡沒有的地名：© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap貢獻者</a>，依ODbL授權，用<a href="https://nominatim.org/" target="_blank" rel="noopener">Nominatim</a>查詢。</p>
 <p>景點名稱與座標主要讀自<a href="https://www.cwa.gov.tw/V8/C/" target="_blank" rel="noopener">中央氣象署網站</a>。鄉鎮與村里界線：<a href="https://data.gov.tw/dataset/7438" target="_blank" rel="noopener">內政部村里界圖</a>，2021年版。</p>
@@ -109,7 +109,7 @@ footer a{color:inherit}
 <script src="core.js"></script>
 <script src="osm.js"></script>
 <script>Osm.ready.then(on=>{document.getElementById('sent').hidden=!on})</script>
-<script src="api.js"></script>
+<script>try{for(const k of Object.keys(localStorage))if(k==='cwa-key'||k==='cwa-count'||k.startsWith('cwa-f-'))localStorage.removeItem(k)}catch{}</script>
 <!-- 底圖：臺灣通用電子地圖(套疊等高線)開放資料版，內政部國土測繪中心 -->
 <script>window.BASEMAP={url:'https://wmts.nlsc.gov.tw/wmts/EMAP5_OPENDATA/default/GoogleMapsCompatible/{z}/{y}/{x}',max:15}</script>
 <script>
@@ -206,7 +206,6 @@ function render(){
   $('out').prepend(first?$('spotBox'):$('townBox'));
   $('alt').hidden=!n.list.some(x=>x.p.cat==='Mountain'&&x.d<=5);
   draw(a,mp,own.map(x=>x[0]));
-  window.CwaApi?.show($('api'),own.map(x=>D.T[x[0]]));
 }
 /* 縮圖：查詢點、最近3個預報點(鄉鎮和景點一起算)、所在鄉鎮的預報點 */
 function onMap(a){

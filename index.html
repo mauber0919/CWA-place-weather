@@ -68,7 +68,7 @@ footer a{color:inherit}
 <header><div class="in">
 <h1>地名查氣象</h1>
 <form id="f" role="search">
-<div class="box"><input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="地名" placeholder="說或打地名，例如知本">
+<div class="box"><input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="地名" placeholder="說或打地名">
 <button id="mic" type="button" aria-label="用說的" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
 <button id="go">查</button>
 </form>
@@ -130,7 +130,7 @@ function search(q){
   if(name&&!f.approx){recent=[name,...recent.filter(x=>x!==name)].slice(0,6);store.set('recent',recent);drawRecent()}
   render();
 }
-function hideOut(){for(const i of['map','cap','who','townBox','spotBox','alt','miss'])$(i).hidden=true}
+function hideOut(){$('map').setAttribute('hidden','');for(const i of['cap','who','townBox','spotBox','alt','miss'])$(i).hidden=true} // svg沒有hidden屬性，要用setAttribute
 function gmap(q){return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q)}
 function miss(q){
   lastMiss=q;$('say').textContent='';$('miss').hidden=false;
@@ -217,7 +217,7 @@ function draw(a,pts,tw){
   g+=lines+marks+`<circle cx="${qx}" cy="${qy}" r="12" fill="none" stroke="var(--land)" stroke-width="6"/><circle cx="${qx}" cy="${qy}" r="12" fill="none" stroke="var(--mag)" stroke-width="3"/><circle cx="${qx}" cy="${qy}" r="4.5" fill="var(--mag)" stroke="var(--land)" stroke-width="1.5"/>`+texts;
   g+=`<path d="M14 ${H-14}v5h${bl}v-5" fill="none" stroke="var(--land)" stroke-width="5"/><path d="M14 ${H-14}v5h${bl}v-5" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="${14+bl/2}" y="${H-15}" text-anchor="middle" font-size="13" fill="var(--ink)" stroke="var(--land)" stroke-width="4" paint-order="stroke">${bar}公里</text>`;
   s.style.colorScheme=base?'light':'';s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.setAttribute('aria-label',`${label(a)}和附近預報點：`+M.map((m,i)=>`${i+1} ${m.t} ${m.u}`).join('，'));
-  s.innerHTML=g;s.hidden=false;
+  s.innerHTML=g;s.removeAttribute('hidden');
   const cap=$('cap');cap.hidden=false;cap.textContent='方形是鄉鎮，圓形是景點，上方為北。';
   const im=[...s.querySelectorAll('image')];if(im.length){let bad=0;cap.append('底圖：內政部國土測繪中心，臺灣通用電子地圖。');im.forEach(e=>e.addEventListener('error',()=>{e.remove();if(++bad===im.length)cap.textContent='方形是鄉鎮，圓形是景點，上方為北。底圖暫時讀不到，先用鄉鎮界線代替。'}))}
 }
@@ -280,13 +280,13 @@ self.claude?.use?.('dictation').then(d=>{
   d.onState(({state})=>{listen(state==='listening');if(state==='idle'&&heard.trim()){const h=heard;heard='';search(h)}});
 }).catch(()=>{});
 
-let rw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==rw){rw=innerWidth;if(cur&&!$('map').hidden)render()}});
+let rw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==rw){rw=innerWidth;if(cur&&!$('map').hasAttribute('hidden'))render()}});
 self.claude?.hot?.snapshot?.(()=>({q:$('q').value}));
 drawRecent();drawCats();
 const get=f=>fetch(f).then(r=>{if(!r.ok)throw 0;return r.json()});
 Promise.all(['towns','places','villages','bounds'].map(n=>get(n+'.json'))).then(x=>{
   D=Core.build(...x);
-  const go=d=>{const q=pending||d?.q;if(q)search(q);else if(!cur){search(recent[0]||'知本')}};
+  const go=d=>{const q=pending||d?.q;if(q)search(q)};
   self.claude?.hot?.ready?self.claude.hot.ready(go):go(self.claude?.hot?.data);
 }).catch(()=>{$('say').textContent='地點資料沒有載入。請檢查網路後重新整理。'});
 }

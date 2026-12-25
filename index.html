@@ -211,9 +211,8 @@ function render(keep){
   const mp=onMap(a),no=p=>mp.findIndex(x=>x.p===p)+1;
   for(const x of mp)if(x.p.kind==='town'&&!tw.has(x.p.i))tw.set(x.p.i,[0,a,1]);
   const own=[...tw].filter(x=>!x[1][2]),sea=own.every(x=>x[1][0]>0);
-  $('towns').innerHTML=[...tw].map(([i,[d,,nb]])=>{const t=D.T[i];return row(t.url,t.name,t.county+(d?`，${sea?'':'在交界另一側，'}離界線${d<.1?'不到0.1':dist(d).replace('公里','')}公里`:'')+(nb?'，鄰近鄉鎮':''),dist(D.km(a.lat,a.lon,t.lat,t.lon)),no(t),1)}).join('');
-  $('townNote').textContent=own.length>1?`「${f.saved||f.q}」和${own.length}個鄉鎮有關，都列出來。`:'';
-  if(sea)$('townNote').textContent=`${label(a)}不在鄉鎮界線內，可能在海上，這是最近的鄉鎮。`;
+  $('towns').innerHTML=[...tw].map(([i,[d,,nb]])=>{const t=D.T[i];return row(t.url,t.name,t.county+(nb||d&&!sea?'，鄰近鄉鎮':''),dist(D.km(a.lat,a.lon,t.lat,t.lon)),no(t),1)}).join('');
+  $('townNote').textContent=sea?`${label(a)}不在鄉鎮界線內，可能在海上，這是最近的鄉鎮。`:'';
   $('townNote').hidden=!$('townNote').textContent;
   $('townBox').hidden=false;
   const n=D.nearest(a.lat,a.lon),far=mp.filter(x=>x.p.kind==='place'&&!n.list.some(y=>y.p===x.p));n.list=[...n.list,...far].sort((x,y)=>x.d-y.d);

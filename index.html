@@ -61,7 +61,6 @@ body:has(#mapbox[hidden]) #say:empty{min-height:0}
 #cap .up{display:flex;align-items:center;gap:5px;margin-bottom:2px;color:var(--main);font-size:clamp(13px,3.9vw,16px);font-weight:600;line-height:1.5}#cap .up svg{flex:none}
 h2{font-size:22px;line-height:1.25;font-weight:700;margin:28px 0 4px}
 h2+p[hidden]+ol{margin-top:10px}
-a.row .d small{display:block;font-weight:400;font-size:13px}
 h2+p,.note{margin:0 0 10px;color:var(--dim);font-size:15px}
 .note b{color:var(--ink)}
 .warn{background:var(--fill);border-radius:14px;padding:12px 16px;margin:16px 0 0;font-size:15px}
@@ -140,7 +139,7 @@ const dist=d=>d<.05?'就在這裡':d<10?d.toFixed(1)+'公里':Math.round(d)+'公
 const pname=p=>p.route&&/縣$/.test(p.name)?p.route:p.name;
 const label=a=>a.kind==='town'?a.county+a.name:a.kind==='village'?D.T[a.town].county+D.T[a.town].name+a.name:a.kind==='place'?pname(a):a.name;
 const townName=a=>D.townsOf(a).slice(0,1).map(([i])=>D.T[i].county+D.T[i].name)[0];
-const row=(u,t,s,d,n,k)=>`<li><a class="row" href="${esc(u)}" target="_blank" rel="noopener">${n?`<span class="n${k?' t':''}">${n}</span>`:''}<strong>${esc(t)}</strong><small>${esc(s)}</small><span class="d">${k&&/公里/.test(d)?'<small>距預報代表點</small>':''}${esc(d)}<i>看預報 &gt;</i></span></a></li>`;
+const row=(u,t,s,d,n,k)=>`<li><a class="row" href="${esc(u)}" target="_blank" rel="noopener">${n?`<span class="n${k?' t':''}">${n}</span>`:''}<strong>${esc(t)}</strong><small>${esc(s)}</small><span class="d">${k?'':esc(d)}<i>看預報 &gt;</i></span></a></li>`;
 
 function drawRecent(){
   $('recent').innerHTML=recent.slice(0,6).map(x=>`<button type="button" data-q="${esc(x)}">${esc(x)}</button>`).join('');

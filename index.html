@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>地名查氣象</title>
+<meta name="description" content="輸入或說出臺灣地名，找到所在鄉鎮和附近景點的中央氣象署預報頁面，附距離和地圖。">
+<meta name="theme-color" content="#143745">
+<meta name="apple-mobile-web-app-title" content="地名查氣象">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;700;800&family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--sea:light-dark(#bfe3ee,#143745);--bg:light-dark(#fbfbf2,#0d1c24);--land:light-dark(#fbfbf2,#22424c);--land2:light-dark(#ecefdc,#1a343d);--ink:light-dark(#13242e,#eef3ea);--dim:light-dark(#4b5d66,#a9bcc0);--line:light-dark(#a8551b,#d58a4f);--rule:light-dark(#cfd3c0,#2f4c56);--mag:light-dark(#c20c6d,#ff7db9);--onmag:light-dark(#fff,#2a0418);--field:light-dark(#fff,#0d1c24)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 Overpass,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+[hidden]{display:none!important}
+.in{max-width:760px;margin:0 auto;padding:0 16px}
+header{background:var(--sea);padding:22px 0 18px}
+h1{font-size:34px;line-height:1.05;font-weight:900;margin:0 0 14px}
+form{display:flex;gap:8px}
+.box{flex:1;display:flex;background:var(--field);border:2px solid var(--ink);border-radius:8px}
+.box input{flex:1;border:0;background:none;padding:10px 12px;min-height:48px;font-size:18px;outline-offset:-5px}
+#mic{width:52px;border:0;border-left:1px solid var(--rule);background:none;display:grid;place-items:center}
+#mic.on{background:var(--mag);color:var(--onmag)}
+#go{border:0;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:700;padding:0 18px;min-height:48px}
+#say{margin:8px 0 0;min-height:1.55em;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border:1px solid var(--ink);background:none;border-radius:22px;min-height:44px;padding:4px 14px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#recent{margin-top:6px}
+#map{display:block;width:100%;max-width:760px;margin:0 auto;height:auto;background:var(--sea)}
+#map text{font-family:inherit}
+#cap{margin:8px 0 0;font-size:14px}
+h2{font-size:22px;line-height:1.2;font-weight:900;margin:26px 0 4px}
+h2+p,.note{margin:0 0 10px;color:var(--dim);font-size:15px}
+.note b{color:var(--ink)}
+.warn{border:2px solid var(--line);border-radius:8px;padding:10px 12px;margin:16px 0 0;font-size:15px}
+ol,ul{list-style:none;margin:0;padding:0}
+#towns li,#spots li{border-top:1px solid var(--rule)}
+#towns li:last-child,#spots li:last-child{border-bottom:1px solid var(--rule)}
+a.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:12px 0;min-height:56px;color:inherit;text-decoration:none}
+a.row strong{font-size:18px;line-height:1.3}
+a.row small{font-size:14px;color:var(--dim);grid-column:1}
+a.row .d{grid-column:2;grid-row:1/3;text-align:right;font-weight:800;font-size:18px;white-space:nowrap}
+a.row .d i{display:block;font:400 13px/1.3 Overpass,"Noto Sans TC",sans-serif;color:var(--dim)}
+a.row:hover strong{text-decoration:underline}
+#towns strong{font-size:24px;font-weight:900}
+.n{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:700;margin-right:8px;vertical-align:2px;padding:0 5px}
+.more{width:100%;border:1px solid var(--ink);background:none;border-radius:8px;min-height:44px;margin-top:12px}
+#cats{margin-top:8px}
+#list h3{font-size:16px;margin:18px 0 6px}
+section.browse{padding-bottom:30px}
+.group{font-weight:700;margin:14px 0 6px}
+#miss a{color:var(--mag);font-weight:700}
+footer{background:var(--land2);padding:18px 0 28px;font-size:14px;color:var(--dim)}
+footer p{margin:0 0 6px}
+footer a{color:inherit}
+@media(prefers-reduced-motion:no-preference){#mic.on svg{animation:p 1s infinite alternate}@keyframes p{to{opacity:.5}}}
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1>地名查氣象</h1>
+<form id="f" role="search">
+<div class="box"><input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="地名" placeholder="說或打地名，例如知本">
+<button id="mic" type="button" aria-label="用說的" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+<button id="go">查</button>
+</form>
+<p id="say" aria-live="polite"></p>
+<div id="recent" class="chips"></div>
+</div></header>
+<main>
+<svg id="map" role="img" aria-label="附近預報點地圖" hidden></svg>
+<div class="in">
+<p id="cap" class="note" hidden></p>
+<div id="miss" class="warn" hidden></div>
+<div id="who" hidden><h2 id="whoT"></h2><p></p><div class="chips"></div></div>
+<div id="out"><div id="townBox" hidden><h2>鄉鎮預報</h2><p id="townNote"></p><ol id="towns"></ol><div id="api"></div></div>
+<div id="spotBox" hidden><h2 id="spotT">附近景點預報</h2><p id="spotNote"></p><ol id="spots"></ol><button class="more" id="more" hidden></button></div></div>
+<p id="alt" class="warn" hidden>附近有登山預報點。山上的溫度可能和鄉鎮預報差很多，兩個都看一下比較準。</p>
+<section class="browse"><h2>照類別找</h2><p>點一個類別，列出全部地點。</p>
+<div id="cats"></div><div id="list"></div></section>
+</div>
+</main>
+<footer><div class="in">
+<p>這是個人製作的查詢工具，不是中央氣象署的網站。預報以氣象署頁面為準，距離是直線距離。</p>
+<p>鄉鎮的預報點是鄉鎮市區公所，山區地點離公所常有十幾公里以上，溫度可能差很多。</p>
+<p>提供機關/交通部中央氣象署<br>鄉鎮天氣預報-全臺灣各鄉鎮市區預報資料(F-D0047-093)，2026年12月25日下載。此開放資料依<a href="https://data.gov.tw/license" target="_blank" rel="noopener">政府資料開放授權條款</a>進行公眾釋出。</p>
+<p>地圖底圖：內政部國土測繪中心，臺灣通用電子地圖(套疊等高線)開放資料版，依政府資料開放授權條款使用。</p>
+<p>景點名稱與座標主要讀自<a href="https://www.cwa.gov.tw/V8/C/" target="_blank" rel="noopener">中央氣象署網站</a>。鄉鎮與村里界線：<a href="https://data.gov.tw/dataset/7438" target="_blank" rel="noopener">內政部村里界圖</a>，2021年版。</p>
+</div></footer>
+<script src="core.js"></script>
+<script src="api.js"></script>
+<!-- 底圖：臺灣通用電子地圖(套疊等高線)開放資料版，內政部國土測繪中心 -->
+<script>window.BASEMAP={url:'https://wmts.nlsc.gov.tw/wmts/EMAP5_OPENDATA/default/GoogleMapsCompatible/{z}/{y}/{x}',max:15}</script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const START=['知本','日月潭','合歡山','阿里山','太平山'];
+let D=null,cur=null,sel=0,all=false,lastMiss='',recent=store.get('recent',[]),mine=store.get('mine',[]),pending='';
+const dist=d=>d<.05?'就在這裡':d<10?d.toFixed(1)+'公里':Math.round(d)+'公里';
+const pname=p=>p.route&&/縣$/.test(p.name)?p.route:p.name;
+const label=a=>a.kind==='town'?a.county+a.name:a.kind==='village'?D.T[a.town].county+D.T[a.town].name+a.name:a.kind==='place'?pname(a):a.name;
+const row=(u,t,s,d,x,n)=>`<li><a class="row" href="${esc(u)}" target="_blank" rel="noopener"><strong>${n?`<span class="n">${n}</span>`:''}${esc(t)}</strong><small>${esc(s)}</small><span class="d">${esc(d)}${x?`<i>${esc(x)}</i>`:''}</span></a></li>`;
+
+function drawRecent(){
+  const r=[...new Set([...recent,...START])].slice(0,6);
+  $('recent').innerHTML=r.map(x=>`<button type="button" data-q="${esc(x)}">${esc(x)}</button>`).join('');
+}
+function search(q){
+  q=q.trim();if(!q)return;
+  if(!D){pending=q;$('say').textContent='地點資料載入中';return}
+  $('q').value=q;$('list').innerHTML='';mark('');
+  const f=D.find(q,mine);
+  if(f.county){cur=null;hideOut();$('say').textContent='';browseTowns(f.county);return}
+  if(f.anchors[0]?.kind==='point'&&lastMiss){ // 剛才找不到的地名，記下座標
+    f.anchors[0].name=lastMiss;mine=[[lastMiss,f.anchors[0].lat,f.anchors[0].lon],...mine.filter(m=>m[0]!==lastMiss)].slice(0,50);store.set('mine',mine);
+    f.saved=lastMiss;$('q').value=lastMiss;
+  }
+  if(!f.anchors.length){cur=null;hideOut();miss(f.q);return}
+  cur=f;sel=0;all=false;lastMiss='';
+  const name=f.saved||(f.anchors[0].kind==='point'?'':f.q);
+  if(name&&!f.approx){recent=[name,...recent.filter(x=>x!==name)].slice(0,6);store.set('recent',recent);drawRecent()}
+  render();
+}
+function hideOut(){for(const i of['map','cap','who','townBox','spotBox','alt','miss'])$(i).hidden=true}
+function gmap(q){return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q)}
+function miss(q){
+  lastMiss=q;$('say').textContent='';$('miss').hidden=false;
+  $('miss').innerHTML=`表裡沒有「${esc(q)}」。<a href="${esc(gmap(q))}" target="_blank" rel="noopener">在Google地圖找${esc(q)}</a>，長按地點複製經緯度，貼回上面的框，就會找附近的預報，並記住這個地名。`;
+}
+function render(){
+  const f=cur,A=f.anchors,many=new Set(A.flatMap(a=>D.townsOf(a).map(t=>t[0]))).size;
+  hideOut();$('say').textContent=f.saved?`記住「${f.saved}」了，下次直接說就找得到。`:'';
+  if(f.approx){$('miss').hidden=false;lastMiss=f.q;$('miss').innerHTML=`表裡沒有「${esc(f.q)}」，下面是「${esc(f.approx)}」的結果，可能不是同一個地方。<a href="${esc(gmap(f.q))}" target="_blank" rel="noopener">在Google地圖找${esc(f.q)}</a>，複製經緯度貼回來會比較準。`}
+  const choose=many>3&&!f.chosen;
+  if(A.length>1){
+    $('who').hidden=false;$('whoT').textContent=choose?`「${f.q}」有${A.length}個地方，要查哪一個?`:'距離從哪裡算';
+    $('who').querySelector('p').textContent=choose?'':'同名的地方不只一個，點一下就換。';
+    $('who').querySelector('.chips').innerHTML=A.slice(0,40).map((a,i)=>`<button type="button" data-a="${i}" aria-pressed="${!choose&&i===sel}">${esc(label(a))}${a.kind==='place'?'('+Core.CAT[a.cat]+')':''}</button>`).join('');
+  }
+  if(choose)return;
+  const a=A[sel],tw=new Map();
+  for(const x of f.chosen?[a]:[a,...A.filter(z=>z!==a)])for(const[i,d]of D.townsOf(x))if(!tw.has(i))tw.set(i,[d,x]);
+  const mp=onMap(a),no=p=>mp.findIndex(x=>x.p===p)+1;
+  for(const x of mp)if(x.p.kind==='town'&&!tw.has(x.p.i))tw.set(x.p.i,[0,a,1]);
+  const own=[...tw].filter(x=>!x[1][2]);
+  $('towns').innerHTML=[...tw].map(([i,[d,,nb]])=>{const t=D.T[i];return row(t.url,t.name,t.county+(d?`，在交界另一側，離界線${d.toFixed(1)}公里`:'')+(nb?'，附近的鄉鎮':''),dist(D.km(a.lat,a.lon,t.lat,t.lon)),D.km(a.lat,a.lon,t.lat,t.lon)<.05?'':'到預報點',no(t))}).join('');
+  $('townNote').textContent=own.length>1?`「${f.saved||f.q}」和${own.length}個鄉鎮有關，都列出來。`:`${label(a)}所在的鄉鎮。`;
+  $('townBox').hidden=false;
+  const n=D.nearest(a.lat,a.lon),far=mp.filter(x=>x.p.kind==='place'&&!n.list.some(y=>y.p===x.p));n.list=[...n.list,...far].sort((x,y)=>x.d-y.d);
+  const seen=new Set(n.list.map(x=>x.p));
+  const extra=(f.chosen?[]:[...A.filter(x=>x.kind==='place'),...(f.also||[])]).filter(p=>!seen.has(p)).map(p=>({p,d:D.km(a.lat,a.lon,p.lat,p.lon)})).sort((x,y)=>x.d-y.d);
+  let L=[...n.list,...extra];if(a.kind==='place')L=[...L.filter(x=>x.p===a),...L.filter(x=>x.p!==a)];
+  const show=all?L:L.slice(0,8);
+  $('spots').innerHTML=show.map((x,i)=>row(x.p.url,pname(x.p),[Core.CAT[x.p.cat],x.p.route&&x.p.route!==pname(x.p)?x.p.route:'',D.T[x.p.town].county+D.T[x.p.town].name+(x.p.alt<0?'':'、'+D.T[x.p.alt].name),x.p.doubt?'位置待確認':''].filter(Boolean).join('，'),dist(x.d),'',no(x.p))).join('');
+  const from=label(a);
+  $('spotNote').textContent=n.rule==='close'?`離${from}5公里內的預報點${far.length?'，加上圖上比較遠的':''}。`:n.rule==='near'?`5公里內沒有預報點，列出15公里內全部，由近到遠。`:`15公里內沒有預報點，列出最近的3個。`;
+  if(extra.length)$('spotNote').textContent+='名稱相符但比較遠的也列在後面。';
+  $('more').hidden=L.length<=show.length;$('more').textContent=`再看${L.length-show.length}個`;
+  $('spotBox').hidden=false;
+  const first=f.placeFirst&&a.kind==='place';$('spotT').textContent=first?'景點預報':'附近景點預報';
+  $('out').prepend(first?$('spotBox'):$('townBox'));
+  $('alt').hidden=!n.list.some(x=>x.p.cat==='Mountain'&&x.d<=5);
+  draw(a,mp,own.map(x=>x[0]));
+  window.CwaApi?.show($('api'),own.map(x=>D.T[x[0]]));
+}
+/* 縮圖：查詢點、最近3個預報點(鄉鎮和景點一起算)、所在鄉鎮的預報點 */
+function onMap(a){
+  const all=[...D.P,...D.T].map(p=>({p,d:D.km(a.lat,a.lon,p.lat,p.lon)})).sort((x,y)=>x.d-y.d||(x.p===a?-1:y.p===a?1:0)),top=all.slice(0,3);
+  for(const[i]of D.townsOf(a))if(!top.some(x=>x.p===D.T[i]))top.push(all.find(x=>x.p===D.T[i]));
+  return top;
+}
+const mx=l=>(l+180)/360,my=l=>{const s=Math.sin(l*Math.PI/180);return.5-Math.log((1+s)/(1-s))/(4*Math.PI)};
+function draw(a,pts,tw){
+  const s=$('map'),base=window.BASEMAP,W=Math.min(760,Math.max(320,s.parentNode.clientWidth)),H=Math.round(Math.min(400,Math.max(300,W*.62)));
+  const near=pts.slice(0,3),lim=Math.max(3,near[2].d*3),fit=pts.filter((x,i)=>i<3||x.d<=lim);
+  const xs=[a,...fit.map(x=>x.p)].map(p=>mx(p.lon)),ys=[a,...fit.map(x=>x.p)].map(p=>my(p.lat));
+  const km1=1/(40075*Math.cos(a.lat*Math.PI/180)),sx=Math.max(1.2*km1,Math.max(...xs)-Math.min(...xs)),sy=Math.max(.8*km1,Math.max(...ys)-Math.min(...ys));
+  let z=Math.log2(Math.min((W-150)/sx,(H-110)/sy)/256);if(base)z=Math.min(base.max,Math.floor(z));
+  const S=256*2**z,cx=(Math.max(...xs)+Math.min(...xs))/2,cy=(Math.max(...ys)+Math.min(...ys))/2,X=l=>W/2+(mx(l)-cx)*S,Y=l=>H/2+(my(l)-cy)*S;
+  let g='',names='';
+  D.box.forEach((x,i)=>{if(X(x[0])>W||X(x[2])<0||Y(x[1])<0||Y(x[3])>H)return;
+    g+=`<path d="${D.B[i].map(r=>'M'+r.map(p=>X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('L')+'Z').join('')}" fill="var(--${tw.includes(i)?'land':'land2'})" stroke="var(--line)" stroke-width="1.2" stroke-linejoin="round"/>`});
+  if(base){const n=2**z,x0=cx*n-W/512,y0=cy*n-H/512;
+    for(let i=Math.floor(x0);i<x0+W/256;i++)for(let j=Math.floor(y0);j<y0+H/256;j++)g+=`<image href="${base.url.replace('{z}',z).replace('{y}',j).replace('{x}',i)}" x="${((i-x0)*256).toFixed(1)}" y="${((j-y0)*256).toFixed(1)}" width="256.5" height="256.5"/>`}
+  const qx=X(a.lon),qy=Y(a.lat),box=[[qx-16,qy-16,qx+16,qy+16]],hit=b=>box.reduce((n,c)=>n+Math.max(0,Math.min(b[2],c[2])-Math.max(b[0],c[0]))*Math.max(0,Math.min(b[3],c[3])-Math.max(b[1],c[1])),0)+4*(Math.max(0,4-b[0])+Math.max(0,b[2]-W+4)+Math.max(0,4-b[1])+Math.max(0,b[3]-H+4))*20;
+  const best=(L)=>L.reduce((m,b)=>{const h=hit(b);return h<m[0]?[h,b]:m},[1e9,L[0]])[1];
+  const bar=[.2,.5,1,2,5,10,20,50].filter(k=>k*km1*S<=W*.3).pop()||.1,bl=bar*km1*S;
+  box.push([0,H-34,bl+32,H]);
+  let lines='',marks='',texts='';
+  const M=pts.map((x,i)=>{
+    let px=X(x.p.lon),py=Y(x.p.lat),out=px<12||px>W-12||py<12||py>H-12,bx=px,by=py;
+    if(out){const dx=px-qx,dy=py-qy,t=Math.min(...[dx>0?(W-24-qx)/dx:dx<0?(24-qx)/dx:9,dy>0?(H-24-qy)/dy:dy<0?(24-qy)/dy:9]);bx=qx+dx*t;by=qy+dy*t}
+    const free=(u,v)=>box.every(c=>u+12<c[0]||u-12>c[2]||v+12<c[1]||v-12>c[3])&&u>14&&u<W-14&&v>14&&v<H-14;
+    if(!free(bx,by)){const t0=Math.hypot(px-qx,py-qy)<1?-Math.PI/4:Math.atan2(py-qy,px-qx);
+      find:for(let q=26;q<130;q+=8)for(const k of[0,.5,-.5,1,-1,1.6,-1.6,2.3,-2.3,3.1])if(free(bx+q*Math.cos(t0+k),by+q*Math.sin(t0+k))){bx+=q*Math.cos(t0+k);by+=q*Math.sin(t0+k);break find}}
+    box.push([bx-12,by-12,bx+12,by+12]);
+    lines+=`<line x1="${qx}" y1="${qy}" x2="${out?bx:px}" y2="${out?by:py}" stroke="var(--mag)" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+    if(!out&&Math.hypot(bx-px,by-py)>1)lines+=`<line x1="${px}" y1="${py}" x2="${bx}" y2="${by}" stroke="var(--ink)" stroke-width="1"/><circle cx="${px}" cy="${py}" r="3.5" fill="var(--ink)"/>`;
+    const town=x.p.kind==='town',c=town?'--line':'--ink';
+    marks+=(town?`<rect x="${bx-11}" y="${by-11}" width="22" height="22" rx="4" fill="var(${c})" stroke="var(--land)" stroke-width="1.5"/>`:`<circle cx="${bx}" cy="${by}" r="11.5" fill="var(${c})" stroke="var(--land)" stroke-width="1.5"/>`)+`<text x="${bx}" y="${by+4.5}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--bg)">${i+1}</text>`;
+    return{bx,by,t:(x.p.kind==='town'?x.p.name:pname(x.p)).replace(/^.*國家風景區\((.+)\)$/,'$1'),u:(x.d<.05?'就在這裡':dist(x.d))+(out?'，在圖外':'')}});
+  const put=(bx,by,t,u,r,c)=>{const w=Math.max([...t].length*14,[...u].length*12)+4,h=33;
+    const q=best([[bx+r,by-h/2,bx+r+w,by+h/2],[bx-r-w,by-h/2,bx-r,by+h/2],[bx-w/2,by-r-h,bx+w/2,by-r],[bx-w/2,by+r,bx+w/2,by+r+h],[bx+r*.7,by-r-h+8,bx+r*.7+w,by-r+8],[bx-r*.7-w,by+r-8,bx-r*.7,by+r+h-8],[bx+r*.7,by+r-8,bx+r*.7+w,by+r+h-8],[bx-r*.7-w,by-r-h+8,bx-r*.7,by-r+8]]);box.push(q);
+    const left=q[2]<=bx,mid=q[0]<bx&&q[2]>bx,tx=mid?(q[0]+q[2])/2:left?q[2]-2:q[0]+2,an=mid?'middle':left?'end':'start',st=`text-anchor="${an}" stroke="var(--land)" stroke-width="4" stroke-linejoin="round" paint-order="stroke"`;
+    texts+=`<text x="${tx}" y="${q[1]+14}" font-size="14" font-weight="700" fill="var(${c})" ${st}>${esc(t)}</text><text x="${tx}" y="${q[1]+29}" font-size="13" fill="var(${c})" ${st}>${esc(u)}</text>`};
+  put(qx,qy,a.kind==='point'?'這個座標':label(a),'查詢點',15,'--mag');
+  for(const m of M)put(m.bx,m.by,m.t,m.u,14,'--ink');
+  g+=lines+marks+`<circle cx="${qx}" cy="${qy}" r="12" fill="none" stroke="var(--land)" stroke-width="6"/><circle cx="${qx}" cy="${qy}" r="12" fill="none" stroke="var(--mag)" stroke-width="3"/><circle cx="${qx}" cy="${qy}" r="4.5" fill="var(--mag)" stroke="var(--land)" stroke-width="1.5"/>`+texts;
+  g+=`<path d="M14 ${H-14}v5h${bl}v-5" fill="none" stroke="var(--land)" stroke-width="5"/><path d="M14 ${H-14}v5h${bl}v-5" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="${14+bl/2}" y="${H-15}" text-anchor="middle" font-size="13" fill="var(--ink)" stroke="var(--land)" stroke-width="4" paint-order="stroke">${bar}公里</text>`;
+  s.style.colorScheme=base?'light':'';s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.setAttribute('aria-label',`${label(a)}和附近預報點：`+M.map((m,i)=>`${i+1} ${m.t} ${m.u}`).join('，'));
+  s.innerHTML=g;s.hidden=false;
+  const cap=$('cap');cap.hidden=false;cap.textContent='方形是鄉鎮，圓形是景點，上方為北。';
+  const im=[...s.querySelectorAll('image')];if(im.length){let bad=0;cap.append('底圖：內政部國土測繪中心，臺灣通用電子地圖。');im.forEach(e=>e.addEventListener('error',()=>{e.remove();if(++bad===im.length)cap.textContent='方形是鄉鎮，圓形是景點，上方為北。底圖暫時讀不到，先用鄉鎮界線代替。'}))}
+}
+/* 類別 */
+function mark(c){document.querySelectorAll('#cats button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c))}
+function drawCats(){
+  const btn=c=>`<button type="button" data-c="${c}" aria-pressed="false">${Core.CAT[c]}</button>`;
+  $('cats').innerHTML=`<div class="chips"><button type="button" data-c="town" aria-pressed="false">鄉鎮市區</button></div><p class="group">休閒旅遊</p><div class="chips">${Core.LEISURE.map(btn).join('')}</div><p class="group">親海旅遊</p><div class="chips">${Core.SEA.map(btn).join('')}</div>`;
+}
+function browseTowns(only){
+  mark('town');
+  if(!only){$('list').innerHTML=`<h3>先選縣市</h3><div class="chips">${D.COUNTY.map(c=>`<button type="button" data-k="${c}">${c}</button>`).join('')}</div>`;return}
+  $('list').innerHTML=`<h3>${esc(only)}</h3><div class="chips">${D.T.filter(t=>t.county===only).map(t=>`<button type="button" data-q="${esc(t.county+t.name)}">${esc(t.name)}</button>`).join('')}</div>`;
+  $('list').scrollIntoView({block:'nearest'});
+}
+function browse(c){
+  mark(c);const by=new Map();for(const p of D.P)if(p.cat===c){const k=D.T[p.town].county;if(!by.has(k))by.set(k,[]);by.get(k).push(p)}
+  $('list').innerHTML=[...by].map(([k,v])=>`<h3>${esc(k)}</h3><div class="chips">${v.map(p=>`<button type="button" data-p="${p.id}">${esc(p.route&&p.route!==pname(p)?p.name+'('+p.route+')':pname(p))}</button>`).join('')}</div>`).join('');
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const s=b.dataset;
+  if(s.q){search(s.q);scrollTo({top:0})}
+  else if(s.a!=null){sel=+s.a;all=false;if($('townBox').hidden)cur.chosen=true;render()}
+  else if(b.id==='more'){all=true;render()}
+  else if(s.k)browseTowns(s.k);
+  else if(s.c&&D)s.c==='town'?browseTowns():browse(s.c);
+  else if(s.p){const p=D.P.find(x=>x.id===s.p);hideOut();cur={q:p.name,anchors:[p],chosen:true,placeFirst:true};sel=0;all=false;lastMiss='';$('q').value=p.name;render();scrollTo({top:0})}
+});
+$('f').addEventListener('submit',e=>{e.preventDefault();$('q').blur();search($('q').value)});
+
+/* 語音：用瀏覽器內建的語音辨識，沒有就請用鍵盤的麥克風 */
+const mic=$('mic'),SR=self.SpeechRecognition||self.webkitSpeechRecognition;let dic=null,rec=null,heard='';
+const KB='這裡不能直接收音。請點輸入框，改按手機鍵盤上的麥克風。';
+const listen=on=>{mic.classList.toggle('on',on);mic.setAttribute('aria-label',on?'停止聽':'用說的')};
+function noMic(t){listen(false);mic.hidden=true;$('say').textContent=t||KB}
+function browserMic(){
+  if(rec){rec.stop();return}
+  rec=new SR();rec.lang='zh-TW';rec.interimResults=true;let last='';
+  rec.onresult=e=>{last=[...e.results].map(r=>r[0].transcript).join('');$('q').value=last};
+  rec.onstart=()=>{listen(true);$('say').textContent='請說地名'};
+  rec.onerror=e=>{if(e.error==='no-speech')$('say').textContent='沒有聽到聲音，再按一次試試。';else if(e.error!=='aborted'){SRbad=true;noMic()}};
+  rec.onend=()=>{rec=null;listen(false);if(last)search(last)};
+  try{rec.start()}catch{rec=null;noMic()}
+}
+let SRbad=!SR;mic.hidden=SRbad;
+mic.addEventListener('click',()=>{
+  if(!dic)return browserMic();
+  if(dic.active()){dic.stop();return}
+  heard='';$('q').value='';
+  dic.start().then(()=>{$('say').textContent='請說地名'}).catch(e=>{
+    if(e.code==='dismissed'||e.code==='stopped')$('say').textContent='';
+    else if(e.code==='rate_limited'||e.code==='upstream_error')$('say').textContent='現在收不到聲音，等一下再試。';
+    else{dic=null;SRbad?noMic():$('say').textContent='再按一次麥克風，改用瀏覽器收音。'}
+  });
+});
+self.claude?.use?.('dictation').then(d=>{
+  if(!d)return;dic=d;mic.hidden=false;let timer;
+  d.onPartial(({text})=>{if(text)$('q').value=(heard+text).trim()});
+  d.onFinal(({text})=>{heard+=text;$('q').value=heard.trim();clearTimeout(timer);timer=setTimeout(()=>d.stop(),900)});
+  d.onState(({state})=>{listen(state==='listening');if(state==='idle'&&heard.trim()){const h=heard;heard='';search(h)}});
+}).catch(()=>{});
+
+let rw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==rw){rw=innerWidth;if(cur&&!$('map').hidden)render()}});
+self.claude?.hot?.snapshot?.(()=>({q:$('q').value}));
+drawRecent();drawCats();
+const get=f=>fetch(f).then(r=>{if(!r.ok)throw 0;return r.json()});
+Promise.all(['towns','places','villages','bounds'].map(n=>get(n+'.json'))).then(x=>{
+  D=Core.build(...x);
+  const go=d=>{const q=pending||d?.q;if(q)search(q);else if(!cur){search(recent[0]||'知本')}};
+  self.claude?.hot?.ready?self.claude.hot.ready(go):go(self.claude?.hot?.data);
+}).catch(()=>{$('say').textContent='地點資料沒有載入。請檢查網路後重新整理。'});
+}
+</script>
+</body>
+</html>

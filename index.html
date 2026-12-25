@@ -224,9 +224,8 @@ function render(keep){
   let L=[...n.list,...extra];if(a.kind==='place')L=[...L.filter(x=>x.p===a),...L.filter(x=>x.p!==a)];
   const show=all?L:L.slice(0,8);
   $('spots').innerHTML=show.map((x,i)=>row(x.p.url,pname(x.p),[Core.CAT[x.p.cat],x.p.route&&x.p.route!==pname(x.p)?x.p.route:'',D.T[x.p.town].county+D.T[x.p.town].name+(x.p.alt<0?'':'、'+D.T[x.p.alt].name),x.p.doubt?'位置待確認':''].filter(Boolean).join('，'),dist(x.d),no(x.p))).join('');
-  const from=label(a);
-  $('spotNote').textContent=n.rule==='close'?`離${from}5公里內的預報點${far.length?'，加上圖上比較遠的':''}。`:n.rule==='near'?`5公里內沒有預報點，列出15公里內全部，由近到遠。`:`15公里內沒有預報點，列出最近的3個。`;
-  if(extra.length)$('spotNote').textContent+='名稱相符但比較遠的也列在後面。';
+  $('spotNote').textContent=n.rule==='close'?'':n.rule==='near'?'5公里內沒有預報點，列出15公里內全部，由近到遠。':'15公里內沒有預報點，列出最近的3個。';
+  $('spotNote').hidden=!$('spotNote').textContent;
   $('more').hidden=L.length<=show.length;$('more').textContent=`再看${L.length-show.length}個`;
   $('spotBox').hidden=false;
   const first=f.placeFirst&&a.kind==='place';$('spotT').textContent=first?'景點預報':'附近景點預報';

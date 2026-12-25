@@ -37,14 +37,16 @@ form{display:flex;gap:8px}
 #sent{margin:12px 0 0;font-size:14px}
 .link{border:0;background:none;padding:6px 0;min-height:32px;color:var(--mag);font-weight:700;text-decoration:underline}
 .warn small{display:block;margin-top:4px;color:var(--dim);font-size:13px}.warn small a{color:inherit!important;font-weight:400!important}
-#mapbox{position:relative;max-width:760px;margin:0 auto}
-#map{display:block;width:100%;height:auto;background:var(--sea);overflow:hidden;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#mapbox{position:relative;width:min(728px,100% - 32px);margin:16px auto 0}
+#map{display:block;width:100%;height:auto;background:var(--sea);border-radius:8px;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #map.drag{cursor:grabbing}
 #zoom{position:absolute;top:8px;right:8px;display:grid;gap:0;border:1.5px solid var(--ink);border-radius:8px;overflow:hidden}
 #zoom button{width:44px;height:44px;border:0;background:var(--field);display:grid;place-items:center;font-size:26px;line-height:1;font-weight:700;touch-action:manipulation}
 #zoom button+button{border-top:1px solid var(--rule)}
 #zoom button:disabled{color:var(--dim);opacity:.55;background:var(--land2)}
 #map text{font-family:inherit}
+#map .v{pointer-events:none}#map a{cursor:pointer;outline:0;-webkit-user-drag:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}#map a rect{fill:transparent}#map a:focus-visible rect{stroke:var(--mag);stroke-width:3}#map a:active rect{fill:var(--mag);fill-opacity:.18}
+#map.drag a{cursor:grabbing}
 #cap{margin:8px 0 0;font-size:14px}
 h2{font-size:22px;line-height:1.2;font-weight:900;margin:26px 0 4px}
 h2+p,.note{margin:0 0 10px;color:var(--dim);font-size:15px}
@@ -86,7 +88,7 @@ footer a{color:inherit}
 <p id="sent" hidden>表裡沒有的地名會送到OpenStreetMap查位置，請不要輸入機密的地點名稱。</p>
 </div></header>
 <main>
-<div id="mapbox" hidden><svg id="map" role="img" aria-label="附近預報點地圖"></svg><div id="zoom"><button type="button" id="zin" aria-label="放大地圖">+</button><button type="button" id="zout" aria-label="縮小地圖">−</button><button type="button" id="zhome" aria-label="回到起始畫面"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/></svg></button></div></div>
+<div id="mapbox" hidden><svg id="map" role="group" aria-label="附近預報點地圖"></svg><div id="zoom"><button type="button" id="zin" aria-label="放大地圖">+</button><button type="button" id="zout" aria-label="縮小地圖">−</button><button type="button" id="zhome" aria-label="回到起始畫面"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/></svg></button></div></div>
 <div class="in">
 <p id="cap" class="note" hidden></p>
 <div id="miss" class="warn" hidden></div>
@@ -218,7 +220,7 @@ let M=null; // 目前的縮圖：a查詢點 pts預報點 tw所在鄉鎮 W,H大�
 const ZMIN=7;
 function draw(a,pts,tw){
   const b=$('mapbox'),s=$('map'),base=window.BASEMAP;b.hidden=false;
-  const W=Math.max(320,b.clientWidth),H=Math.round(Math.min(400,Math.max(300,W*.62)));
+  const W=Math.max(320,b.clientWidth),H=Math.round(Math.max(190,Math.min(400,Math.max(300,W*.62),innerHeight*.55)));
   const near=pts.slice(0,3),lim=Math.max(3,near[2].d*3),fit=pts.filter((x,i)=>i<3||x.d<=lim);
   const xs=[a,...fit.map(x=>x.p)].map(p=>mx(p.lon)),ys=[a,...fit.map(x=>x.p)].map(p=>my(p.lat)),km1=1/(40075*Math.cos(a.lat*Math.PI/180));
   const sx=Math.max(1.2*km1,Math.max(...xs)-Math.min(...xs)),sy=Math.max(.8*km1,Math.max(...ys)-Math.min(...ys)),zmax=(base?.max||15)+.6;
@@ -226,11 +228,11 @@ function draw(a,pts,tw){
   M={a,pts,tw,W,H,km1,zmax,home,...home,base,tiles:new Map(),ok:0,bad:new Set(),tz:0,busy:false};
   s.style.colorScheme=base?'light':'';s.setAttribute('viewBox',`0 0 ${W} ${H}`);
   s.setAttribute('aria-label',`${label(a)}和附近預報點：`+pts.map((x,i)=>`${i+1} ${x.p.kind==='town'?x.p.name:pname(x.p)} ${dist(x.d)}`).join('，'));
-  s.innerHTML='<g></g><g></g><g></g>';$('cap').hidden=false;caption();paint();
+  s.innerHTML='<g class="v" aria-hidden="true"></g>'.repeat(3)+`<g><rect width="${W}" height="${H}" fill="transparent"/>`+pts.map((x,i)=>`<a href="${esc(x.p.url)}" target="_blank" rel="noopener" draggable="false" aria-label="${esc(`${i+1} ${x.p.kind==='town'?x.p.name:pname(x.p)+'，'+Core.CAT[x.p.cat]}，${dist(x.d)}，開氣象署預報`)}"><rect rx="6"/><rect rx="6"/></a>`).join('')+'</g>';$('cap').hidden=false;caption();paint();
 }
 function caption(){
   const lost=M.base&&!M.ok&&M.bad.size&&![...M.tiles.values()].some(t=>!t.done);
-  $('cap').textContent='方形是鄉鎮，圓形是景點，上方為北。用兩指或按鈕縮放。'+(!M.base?'':lost?'底圖暫時讀不到，先用鄉鎮界線代替。':'底圖：內政部國土測繪中心，臺灣通用電子地圖。');
+  $('cap').textContent='點數字或名稱開預報，單指移動，兩指縮放。方形是鄉鎮，圓形是景點，上方為北。'+(!M.base?'':lost?'底圖暫時讀不到，先用鄉鎮界線代替。':'底圖：內政部國土測繪中心，臺灣通用電子地圖。');
 }
 /* 圖磚：只載入看得到的；縮放時先把舊圖磚拉大縮小，停下來再換成合適的一層 */
 function tiles(S){
@@ -254,7 +256,7 @@ function prune(){ // 新的一層都到了，才拿掉舊的
   for(const[k,t]of M.tiles)if(!M.want.has(k)&&(full||t.off)){t.el.remove();M.tiles.delete(k)}
 }
 function paint(){
-  const{a,pts,tw,W,H,cx,cy,z,km1,base}=M,[land,,over]=$('map').children,S=256*2**z,X=l=>W/2+(mx(l)-cx)*S,Y=l=>H/2+(my(l)-cy)*S;
+  const{a,pts,tw,W,H,cx,cy,z,km1,base}=M,[land,,over,pins]=$('map').children,S=256*2**z,X=l=>W/2+(mx(l)-cx)*S,Y=l=>H/2+(my(l)-cy)*S;
   let g='';
   D.box.forEach((x,i)=>{if(X(x[0])>W||X(x[2])<0||Y(x[1])<0||Y(x[3])>H)return;
     g+=`<path d="${D.B[i].map(r=>'M'+r.map(p=>X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('L')+'Z').join('')}" fill="var(--${tw.includes(i)?'land':'land2'})" stroke="var(--line)" stroke-width="1.2" stroke-linejoin="round"/>`});
@@ -280,9 +282,13 @@ function paint(){
   const put=(bx,by,t,u,r,c)=>{const w=Math.max([...t].length*14,[...u].length*12)+4,h=33;
     const q=best([[bx+r,by-h/2,bx+r+w,by+h/2],[bx-r-w,by-h/2,bx-r,by+h/2],[bx-w/2,by-r-h,bx+w/2,by-r],[bx-w/2,by+r,bx+w/2,by+r+h],[bx+r*.7,by-r-h+8,bx+r*.7+w,by-r+8],[bx-r*.7-w,by+r-8,bx-r*.7,by+r+h-8],[bx+r*.7,by+r-8,bx+r*.7+w,by+r+h-8],[bx-r*.7-w,by-r-h+8,bx-r*.7,by-r+8]]);box.push(q);
     const left=q[2]<=bx,mid=q[0]<bx&&q[2]>bx,tx=mid?(q[0]+q[2])/2:left?q[2]-2:q[0]+2,st=`text-anchor="${mid?'middle':left?'end':'start'}" stroke="var(--land)" stroke-width="4" stroke-linejoin="round" paint-order="stroke"`;
-    texts+=`<text x="${tx}" y="${q[1]+14}" font-size="14" font-weight="700" fill="var(${c})" ${st}>${esc(t)}</text><text x="${tx}" y="${q[1]+29}" font-size="13" fill="var(${c})" ${st}>${esc(u)}</text>`};
+    texts+=`<text x="${tx}" y="${q[1]+14}" font-size="14" font-weight="700" fill="var(${c})" ${st}>${esc(t)}</text><text x="${tx}" y="${q[1]+29}" font-size="13" fill="var(${c})" ${st}>${esc(u)}</text>`;return q};
   put(rx,ry,a.kind==='point'?'這個座標':label(a),qin?'查詢點':'查詢點，在圖外',15,'--mag');
-  for(const m of N)put(m.bx,m.by,m.t,m.u,14,'--ink');
+  for(const m of N)m.q=put(m.bx,m.by,m.t,m.u,14,'--ink');
+  /* 可以點的範圍：數字約44x44，旁邊有別的點時縮小；名稱整塊都能點 */
+  const gap=(m,b)=>Math.max(b[0]-m.bx,m.bx-b[2],b[1]-m.by,m.by-b[3],0);
+  N.forEach((m,i)=>{const h=Math.max(12,Math.min(22,gap(m,[rx-14,ry-14,rx+14,ry+14]),...N.filter(o=>o!==m).flatMap(o=>[Math.max(Math.abs(o.bx-m.bx),Math.abs(o.by-m.by))/2,gap(m,o.q)])));
+    const[u,v]=pins.children[i+1].children;for(const[el,b]of[[u,m.q],[v,[m.bx-h,m.by-h,m.bx+h,m.by+h]]])for(const[k,n]of[['x',b[0]],['y',b[1]],['width',b[2]-b[0]],['height',b[3]-b[1]]])el.setAttribute(k,n.toFixed(1))});
   over.innerHTML=lines+marks+`<circle cx="${rx}" cy="${ry}" r="12" fill="none" stroke="var(--land)" stroke-width="6"/><circle cx="${rx}" cy="${ry}" r="12" fill="none" stroke="var(--mag)" stroke-width="3"/><circle cx="${rx}" cy="${ry}" r="4.5" fill="var(--mag)" stroke="var(--land)" stroke-width="1.5"/>`+texts
     +`<path d="M14 ${H-14}v5h${bl}v-5" fill="none" stroke="var(--land)" stroke-width="5"/><path d="M14 ${H-14}v5h${bl}v-5" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="${14+bl/2}" y="${H-15}" text-anchor="middle" font-size="13" fill="var(--ink)" stroke="var(--land)" stroke-width="4" paint-order="stroke">${bar<1?bar*1000+'公尺':bar+'公里'}</text>`;
   $('zin').disabled=z>=M.zmax-.01;$('zout').disabled=z<=ZMIN+.01;$('zhome').disabled=Math.abs(z-M.home.z)<.01&&Math.hypot(cx-M.home.cx,cy-M.home.cy)*S<1;
@@ -293,7 +299,7 @@ function paint(){
   const soon=busy=>{M.busy=busy;if(!raf)raf=requestAnimationFrame(()=>{raf=0;if(M)paint()});clearTimeout(idle);if(busy)idle=setTimeout(()=>{if(M){M.busy=false;paint()}},180)};
   const at=(x,y)=>{const r=s.getBoundingClientRect();return[(x-r.left)*M.W/r.width,(y-r.top)*M.H/r.height]};
   /* 讓畫面上(px,py)這一點對準世界座標(wx,wy) */
-  const pin=(wx,wy,px,py,z)=>{M.z=Math.max(ZMIN,Math.min(M.zmax,z));const S=256*2**M.z;M.cx=Math.max(0,Math.min(1,wx-(px-M.W/2)/S));M.cy=Math.max(0,Math.min(1,wy-(py-M.H/2)/S))};
+  const pin=(wx,wy,px,py,z)=>{M.z=Math.max(ZMIN,Math.min(M.zmax,z));const S=256*2**M.z;M.cx=Math.max(mx(117),Math.min(mx(124),wx-(px-M.W/2)/S));M.cy=Math.max(my(27),Math.min(my(20),wy-(py-M.H/2)/S))};
   const world=(px,py)=>{const S=256*2**M.z;return[M.cx+(px-M.W/2)/S,M.cy+(py-M.H/2)/S]};
   function glide(to){ // 按鈕和點兩下用
     cancelAnimationFrame(anim);const m=M,f={cx:M.cx,cy:M.cy,z:M.z},t0=performance.now(),T=matchMedia('(prefers-reduced-motion:reduce)').matches?0:220;
@@ -305,17 +311,37 @@ function paint(){
   const zoom=(d,px=M.W/2,py=M.H/2)=>glide({z:Math.max(ZMIN,Math.min(M.zmax,M.z+d)),pin:[...world(px,py),px,py]});
   const btn=d=>{const q=mine();if(!q)return zoom(d);const z=Math.max(ZMIN,Math.min(M.zmax,M.z+d)),S=256*2**z;glide({z,cx:mx(M.a.lon)-(q[0]-M.W/2)/S,cy:my(M.a.lat)-(q[1]-M.H/2)/S})};
   $('zin').onclick=()=>btn(1);$('zout').onclick=()=>btn(-1);$('zhome').onclick=()=>glide(M.home);
-  s.addEventListener('dblclick',e=>{e.preventDefault();zoom(1,...at(e.clientX,e.clientY))});
+  s.addEventListener('dblclick',e=>{e.preventDefault();if(!e.target.closest('a'))zoom(1,...at(e.clientX,e.clientY))});
   s.addEventListener('wheel',e=>{const d=-e.deltaY*(e.deltaMode?.05:e.ctrlKey?.01:.0025);if(!d||(d>0?M.z>=M.zmax:M.z<=ZMIN))return;e.preventDefault();cancelAnimationFrame(anim);const p=at(e.clientX,e.clientY);pin(...world(...p),...p,M.z+Math.max(-.6,Math.min(.6,d)));soon(true)},{passive:false});
-  /* 滑鼠拖曳。手機一指留給捲動頁面，兩指才動地圖 */
-  let drag=null;
-  s.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.button)return;cancelAnimationFrame(anim);drag=world(...at(e.clientX,e.clientY));s.setPointerCapture(e.pointerId);s.classList.add('drag')});
-  s.addEventListener('pointermove',e=>{if(drag){pin(...drag,...at(e.clientX,e.clientY),M.z);soon(true)}});
-  for(const n of['pointerup','pointercancel'])s.addEventListener(n,()=>{drag=null;s.classList.remove('drag')});
-  let two=null;const mid=e=>{const[a,b]=e.touches,p=at((a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2);return{p,d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}};
-  s.addEventListener('touchstart',e=>{if(e.touches.length!==2){two=null;return}if(e.cancelable)e.preventDefault();cancelAnimationFrame(anim);const m=mid(e);two={w:world(...m.p),d:m.d,z:M.z}},{passive:false});
-  s.addEventListener('touchmove',e=>{if(!two||e.touches.length!==2)return;if(e.cancelable)e.preventDefault();const m=mid(e);pin(...two.w,...m.p,two.z+Math.log2(m.d/two.d));soon(true)},{passive:false});
-  for(const n of['touchend','touchcancel'])s.addEventListener(n,()=>{two=null});
+  /* 滑鼠拖曳、單指移動、兩指縮放。moved：這次是在移動地圖，放開時不開連結 */
+  let drag=null,moved=false,rest=0;
+  const start=()=>{cancelAnimationFrame(anim);clearTimeout(rest);moved=false},stop=()=>{clearTimeout(rest);rest=setTimeout(()=>{moved=false},400)};
+  s.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.button)return;start();drag={x:e.clientX,y:e.clientY,w:world(...at(e.clientX,e.clientY))}});
+  s.addEventListener('pointermove',e=>{if(!drag)return;if(!e.buttons){drag=null;return}
+    if(!moved){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4)return;moved=true;s.setPointerCapture(e.pointerId);s.classList.add('drag')}
+    pin(...drag.w,...at(e.clientX,e.clientY),M.z);soon(true)});
+  for(const n of['pointerup','pointercancel'])s.addEventListener(n,()=>{if(!drag)return;drag=null;s.classList.remove('drag');stop()});
+  s.addEventListener('dragstart',e=>e.preventDefault());
+  let one=null,two=null,tap=null;
+  const on=e=>[...e.touches].filter(t=>s.contains(t.target)),pt=t=>world(...at(t.clientX,t.clientY)),mid=([a,b])=>({p:at((a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2),d:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))});
+  const hold=e=>{if(e.cancelable)e.preventDefault()};
+  s.addEventListener('touchstart',e=>{const T=on(e);
+    if(T.length===1){start();two=null;one={w:pt(T[0]),x:T[0].clientX,y:T[0].clientY,t:e.timeStamp}}
+    else{hold(e);one=null;moved=true;tap=null;const m=mid(T);two=T.length===2?{w:world(...m.p),d:m.d,z:M.z}:null}},{passive:false});
+  s.addEventListener('touchmove',e=>{const T=on(e);
+    if(one&&T.length===1){const t=T[0];if(!moved){if(Math.hypot(t.clientX-one.x,t.clientY-one.y)<8)return;moved=true;one.w=pt(t)}
+      hold(e);pin(...one.w,...at(t.clientX,t.clientY),M.z);soon(true)}
+    else if(two&&T.length===2){hold(e);const m=mid(T);pin(...two.w,...m.p,two.z+Math.log2(m.d/two.d));soon(true)}},{passive:false});
+  s.addEventListener('touchend',e=>{const T=on(e);two=null;
+    if(T.length){const m=T.length===2&&mid(T);one=T.length===1?{w:pt(T[0])}:null;if(m)two={w:world(...m.p),d:m.d,z:M.z};return}
+    if(one&&!moved&&e.timeStamp-one.t<350){const c=e.changedTouches[0],l=!!e.target.closest('a');
+      if(tap&&e.timeStamp-tap.t<350&&Math.hypot(c.clientX-tap.x,c.clientY-tap.y)<30){hold(e);if(!tap.l&&!l)zoom(1,...at(c.clientX,c.clientY));tap=null}
+      else tap={t:e.timeStamp,x:c.clientX,y:c.clientY,l}}else tap=null;
+    one=null;stop()},{passive:false});
+  s.addEventListener('touchcancel',()=>{one=two=tap=null;stop()});
+  /* 連結：移動地圖後不開，連點兩下只開一次 */
+  let last=null,lastT=-1e4;
+  s.addEventListener('click',e=>{const l=e.target.closest('a');if(!l)return;if((moved&&e.detail)||(l===last&&e.timeStamp-lastT<600)){e.preventDefault();return}last=l;lastT=e.timeStamp});
   s.addEventListener('gesturestart',e=>e.preventDefault());
 }
 /* 類別 */

@@ -40,7 +40,6 @@ h1{font-size:clamp(36px,11.2vw,48px);white-space:nowrap;line-height:1.05;font-we
 #recent{margin-top:6px;gap:8px 6px}#recent:empty{display:none}
 #recent button{position:relative;font-size:13.5px;line-height:1.4;min-height:32px;padding:3px 12px;border-radius:16px}#recent button::after{content:'';position:absolute;inset:-5px -3px}
 body:has(#mapbox[hidden]) #say:empty{min-height:0}
-.link{background:none;padding:6px 0;min-height:32px;color:var(--main);font-weight:600}
 .warn small{display:block;margin-top:4px;color:var(--dim);font-size:13px}.warn small a{color:inherit!important;font-weight:400!important}
 #mapbox{position:relative;width:min(728px,100% - 32px);margin:16px auto 0}
 #map{display:block;width:100%;height:auto;background:var(--sea);border-radius:16px;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -60,7 +59,7 @@ body:has(#mapbox[hidden]) #say:empty{min-height:0}
 #cap{margin:8px 0 0;font-size:14px}#cap small{display:block;font-size:12px}
 #cap .up{display:flex;align-items:center;gap:5px;margin-bottom:2px;color:var(--main);font-size:clamp(13px,3.9vw,16px);font-weight:600;line-height:1.5}#cap .up svg{flex:none}
 h2{font-size:22px;line-height:1.25;font-weight:700;margin:28px 0 4px}
-h2+p[hidden]+ol{margin-top:10px}
+h2+ol,h2+p[hidden]+ol{margin-top:10px}
 h2+p,.note{margin:0 0 10px;color:var(--dim);font-size:15px}
 .note b{color:var(--ink)}
 .warn{background:var(--fill);border-radius:14px;padding:12px 16px;margin:16px 0 0;font-size:15px}
@@ -113,8 +112,8 @@ footer a{color:inherit}
 <div id="miss" class="warn" hidden></div>
 <div id="who" hidden><h2 id="whoT"></h2><div class="chips"></div></div>
 <div id="out"><div id="townBox" hidden><h2>當地/鄰近鄉鎮預報</h2><p id="townNote" hidden></p><ol id="towns"></ol></div>
-<div id="spotBox" hidden><h2 id="spotT">附近景點預報</h2><p id="spotNote"></p><ol id="spots"></ol><button class="more" id="more" hidden></button></div></div>
-<p id="alt" class="warn" hidden>附近有登山預報點。山上的溫度可能和鄉鎮預報差很多，兩個都看一下比較準。</p>
+<div id="spotBox" hidden><h2 id="spotT">附近景點預報</h2><ol id="spots"></ol><button class="more" id="more" hidden></button></div></div>
+<p id="alt" class="warn" hidden>山上可能冷很多，也看一下登山預報。</p>
 <details id="browse"><summary><h2>鄉鎮和景點清單</h2><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
 <div id="cats"></div><div id="list"></div></details>
 </div>
@@ -189,17 +188,13 @@ function osmLabels(A){
 }
 function miss(q,f){
   lastMiss=q;$('say').textContent='';$('miss').hidden=false;
-  $('miss').innerHTML=`${notFound(f,f?.ask||q)}可以<a href="${esc(gmap(q))}" target="_blank" rel="noopener">在Google地圖找</a>，長按地點複製經緯度，貼回上面的框。`;
+  $('miss').innerHTML=`${notFound(f,f?.ask||q)}<a href="${esc(gmap(q))}" target="_blank" rel="noopener">在Google地圖找</a>，再把經緯度貼上來。`;
 }
 function render(keep){
   const f=cur,A=f.anchors,many=new Set(A.flatMap(a=>D.townsOf(a).map(t=>t[0]))).size;
-  hideOut();$('say').textContent=f.saved?`記住「${f.saved}」了，下次直接說就找得到。`:'';
-  if(f.approx){$('miss').hidden=false;lastMiss=f.q;$('miss').innerHTML=`${notFound(f,f.ask||f.q)}下面是「${esc(f.approx)}」的結果，可能不是同一個地方。也可以<a href="${esc(gmap(f.q))}" target="_blank" rel="noopener">在Google地圖找</a>，複製經緯度貼回上面的框。`}
+  hideOut();$('say').textContent='';
+  if(f.approx){$('miss').hidden=false;lastMiss=f.q;$('miss').innerHTML=`${notFound(f,f.ask||f.q)}下面是「${esc(f.approx)}」的結果。<a href="${esc(gmap(f.q))}" target="_blank" rel="noopener">在Google地圖找</a>`}
   const osmName=f.osm?osmLabels(A):[];
-  if(f.picked){
-    const a=A[0],o=f.orig,n=o.cur.saved||label(o.cur.anchors[o.sel]);$('miss').hidden=false;
-    $('miss').innerHTML=`現在查的是你在地圖上選的位置(${a.lat.toFixed(5)}, ${a.lon.toFixed(5)})，不是「${esc(n)}」。 <button type="button" class="link" data-home>回到${esc(n)}</button>`;
-  }
   const choose=!f.chosen&&A.length>1&&(f.osm||many>3);
   if(A.length>1){
     $('who').hidden=false;$('whoT').textContent=choose?`「${f.q}」有${A.length}個地方，要查哪一個?`:'是哪一個？';
@@ -212,7 +207,7 @@ function render(keep){
   for(const x of mp)if(x.p.kind==='town'&&!tw.has(x.p.i))tw.set(x.p.i,[0,a,1]);
   const own=[...tw].filter(x=>!x[1][2]),sea=own.every(x=>x[1][0]>0);
   $('towns').innerHTML=[...tw].map(([i,[d,,nb]])=>{const t=D.T[i];return row(t.url,t.name,t.county+(nb||d&&!sea?'，鄰近鄉鎮':''),dist(D.km(a.lat,a.lon,t.lat,t.lon)),no(t),1)}).join('');
-  $('townNote').textContent=sea?`${label(a)}不在鄉鎮界線內，可能在海上，這是最近的鄉鎮。`:'';
+  $('townNote').textContent=sea?'在海上，這是最近的鄉鎮。':'';
   $('townNote').hidden=!$('townNote').textContent;
   $('townBox').hidden=false;
   const n=D.nearest(a.lat,a.lon),far=mp.filter(x=>x.p.kind==='place'&&!n.list.some(y=>y.p===x.p));n.list=[...n.list,...far].sort((x,y)=>x.d-y.d);
@@ -221,8 +216,6 @@ function render(keep){
   let L=[...n.list,...extra];if(a.kind==='place')L=[...L.filter(x=>x.p===a),...L.filter(x=>x.p!==a)];
   const show=all?L:L.slice(0,8);
   $('spots').innerHTML=show.map((x,i)=>row(x.p.url,pname(x.p),[Core.CAT[x.p.cat],x.p.route&&x.p.route!==pname(x.p)?x.p.route:'',D.T[x.p.town].county+D.T[x.p.town].name+(x.p.alt<0?'':'、'+D.T[x.p.alt].name),x.p.doubt?'位置待確認':''].filter(Boolean).join('，'),dist(x.d),no(x.p))).join('');
-  $('spotNote').textContent=n.rule==='close'?'':n.rule==='near'?'5公里內沒有預報點，列出15公里內全部，由近到遠。':'15公里內沒有預報點，列出最近的3個。';
-  $('spotNote').hidden=!$('spotNote').textContent;
   $('more').hidden=L.length<=show.length;$('more').textContent=`再看${L.length-show.length}個`;
   $('spotBox').hidden=false;
   const first=f.placeFirst&&a.kind==='place';$('spotT').textContent=first?'景點預報':'附近景點預報';
@@ -333,7 +326,6 @@ function paint(){
 function pick(lat,lon){
   const orig=cur.picked?cur.orig:{cur,sel,all,lastMiss,text:$('q').value};turn++;cur={q:'選的位置',picked:true,orig,anchors:[{kind:'point',picked:true,name:'選的位置',lat:+lat.toFixed(5),lon:+lon.toFixed(5)}]};sel=0;all=false;lastMiss='';
   const a=cur.anchors[0];$('q').value=`${a.lat}, ${a.lon}`;render(true);
-  const[i,d]=D.townsOf(a)[0];$('say').textContent=`改查地圖上選的位置，${d?'最近的鄉鎮是':'在'}${D.T[i].county}${D.T[i].name}。`;
 }
 function unpick(){const o=cur.orig;cur=o.cur;sel=o.sel;all=o.all;lastMiss=o.lastMiss;$('q').value=o.text;render()}
 /* 縮放和移動 */
@@ -423,7 +415,6 @@ document.addEventListener('click',e=>{
   else if(s.a!=null){sel=+s.a;all=false;if($('townBox').hidden)cur.chosen=true;render()}
   else if(b.id==='more'){all=true;render(true)}
   else if(s.base)setBase(s.base);
-  else if('home' in s)unpick();
   else if(s.k)browseTowns(s.k);
   else if(s.c&&D)s.c==='town'?browseTowns():browse(s.c);
   else if(s.p){turn++;const p=D.P.find(x=>x.id===s.p);hideOut();cur={q:p.name,anchors:[p],chosen:true,placeFirst:true};sel=0;all=false;lastMiss='';$('q').value=p.name;render();$('browse').open=false;scrollTo({top:0})}

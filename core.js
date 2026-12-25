@@ -53,6 +53,7 @@
     /* 座標落在哪個鄉鎮；離界線1公里內連隔壁一起給 */
     function townsAt(lat, lon) {
       const d = T.map(t => { const b = box[t.i], far = Math.max(b[0] - lon, lon - b[2], b[1] - lat, lat - b[3]); return [t.i, inside(lat, lon, t.i) ? 0 : far > .3 ? 99 : edge(lat, lon, t.i)]; }).sort((a, b) => a[1] - b[1]);
+      if (d[0][1] === 99) return [T.map(t => [t.i, edge(lat, lon, t.i)]).sort((a, b) => a[1] - b[1])[0]]; // 離岸很遠：逐一算最近的界線
       const hit = d.filter(x => x[1] === 0 || x[1] <= BORDER);
       return hit.length ? hit : [d[0]];
     }

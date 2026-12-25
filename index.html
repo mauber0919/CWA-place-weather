@@ -46,7 +46,8 @@ form{display:flex;gap:8px}
 #zoom button:disabled{color:var(--dim);opacity:.55;background:var(--land2)}
 #map text{font-family:inherit}
 #map .v{pointer-events:none}#map a{cursor:pointer;outline:0;-webkit-user-drag:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}#map a rect{fill:transparent}#map a:focus-visible rect{stroke:var(--mag);stroke-width:3}#map a:active rect{fill:var(--mag);fill-opacity:.18}
-#map.drag a{cursor:grabbing}
+#map.drag a,#map.drag #qp{cursor:grabbing}
+#qp{cursor:move;outline:0;-webkit-tap-highlight-color:transparent}#qp:focus-visible circle{stroke:var(--mag);stroke-width:3}
 #cap{margin:8px 0 0;font-size:14px}
 h2{font-size:22px;line-height:1.2;font-weight:900;margin:26px 0 4px}
 h2+p,.note{margin:0 0 10px;color:var(--dim);font-size:15px}
@@ -170,13 +171,17 @@ function miss(q,f){
   lastMiss=q;$('say').textContent='';$('miss').hidden=false;
   $('miss').innerHTML=`表裡沒有「${esc(f?.ask||q)}」${osmSaid(f)}。<a href="${esc(gmap(q))}" target="_blank" rel="noopener">在Google地圖找${esc(q)}</a>，長按地點複製經緯度，貼回上面的框，就會找附近的預報，並記住這個地名。`;
 }
-function render(){
+function render(keep){
   const f=cur,A=f.anchors,many=new Set(A.flatMap(a=>D.townsOf(a).map(t=>t[0]))).size;
   hideOut();$('say').textContent=f.saved?`記住「${f.saved}」了，下次直接說就找得到。`:'';
   if(f.approx){$('miss').hidden=false;lastMiss=f.q;$('miss').innerHTML=`表裡沒有「${esc(f.ask||f.q)}」${osmSaid(f)}。下面是「${esc(f.approx)}」的結果，可能不是同一個地方。<a href="${esc(gmap(f.q))}" target="_blank" rel="noopener">在Google地圖找${esc(f.q)}</a>，複製經緯度貼回來會比較準。`}
   if(f.osm){
     const a=A[sel],one=A.length===1||f.chosen;$('miss').hidden=false;
     $('miss').innerHTML=(one?`「${esc(f.q)}」不在氣象署的地點表裡，用的是OpenStreetMap找到的位置：<b>${esc(a.name)}</b>(${esc(a.type)}，${esc(townName(a))})。`:`「${esc(f.q)}」不在氣象署的地點表裡，OpenStreetMap找到${A.length}個。`)+`位置不對的話，<a href="${esc(gmap(f.q))}" target="_blank" rel="noopener">在Google地圖找</a>，複製經緯度貼回上面的框。${f.back?` <button type="button" class="link" data-back>改看表裡的「${esc(f.back.approx)}」</button>`:''}<small>地點資料© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap貢獻者</a></small>`;
+  }
+  if(f.picked){
+    const a=A[0],o=f.orig,n=o.cur.saved||label(o.cur.anchors[o.sel]);$('miss').hidden=false;
+    $('miss').innerHTML=`現在查的是你在地圖上選的位置(${a.lat.toFixed(5)}, ${a.lon.toFixed(5)})，不是「${esc(n)}」。 <button type="button" class="link" data-home>回到${esc(n)}</button>`;
   }
   const choose=!f.chosen&&A.length>1&&(f.osm||many>3);
   if(A.length>1){
@@ -189,9 +194,10 @@ function render(){
   for(const x of f.chosen?[a]:[a,...A.filter(z=>z!==a)])for(const[i,d]of D.townsOf(x))if(!tw.has(i))tw.set(i,[d,x]);
   const mp=onMap(a),no=p=>mp.findIndex(x=>x.p===p)+1;
   for(const x of mp)if(x.p.kind==='town'&&!tw.has(x.p.i))tw.set(x.p.i,[0,a,1]);
-  const own=[...tw].filter(x=>!x[1][2]);
-  $('towns').innerHTML=[...tw].map(([i,[d,,nb]])=>{const t=D.T[i];return row(t.url,t.name,t.county+(d?`，在交界另一側，離界線${d.toFixed(1)}公里`:'')+(nb?'，附近的鄉鎮':''),dist(D.km(a.lat,a.lon,t.lat,t.lon)),D.km(a.lat,a.lon,t.lat,t.lon)<.05?'':'到預報點',no(t))}).join('');
+  const own=[...tw].filter(x=>!x[1][2]),sea=own.every(x=>x[1][0]>0);
+  $('towns').innerHTML=[...tw].map(([i,[d,,nb]])=>{const t=D.T[i];return row(t.url,t.name,t.county+(d?`，${sea?'':'在交界另一側，'}離界線${d<.1?'不到0.1':dist(d).replace('公里','')}公里`:'')+(nb?'，附近的鄉鎮':''),dist(D.km(a.lat,a.lon,t.lat,t.lon)),D.km(a.lat,a.lon,t.lat,t.lon)<.05?'':'到預報點',no(t))}).join('');
   $('townNote').textContent=own.length>1?`「${f.saved||f.q}」和${own.length}個鄉鎮有關，都列出來。`:`${label(a)}所在的鄉鎮。`;
+  if(sea)$('townNote').textContent=`${label(a)}不在鄉鎮界線內，可能在海上，這是最近的鄉鎮。`;
   $('townBox').hidden=false;
   const n=D.nearest(a.lat,a.lon),far=mp.filter(x=>x.p.kind==='place'&&!n.list.some(y=>y.p===x.p));n.list=[...n.list,...far].sort((x,y)=>x.d-y.d);
   const seen=new Set(n.list.map(x=>x.p));
@@ -207,7 +213,7 @@ function render(){
   const first=f.placeFirst&&a.kind==='place';$('spotT').textContent=first?'景點預報':'附近景點預報';
   $('out').prepend(first?$('spotBox'):$('townBox'));
   $('alt').hidden=!n.list.some(x=>x.p.cat==='Mountain'&&x.d<=5);
-  draw(a,mp,own.map(x=>x[0]));
+  draw(a,mp,own.map(x=>x[0]),keep);
 }
 /* 縮圖：查詢點、最近3個預報點(鄉鎮和景點一起算)、所在鄉鎮的預報點 */
 function onMap(a){
@@ -218,8 +224,12 @@ function onMap(a){
 const mx=l=>(l+180)/360,my=l=>{const s=Math.sin(l*Math.PI/180);return.5-Math.log((1+s)/(1-s))/(4*Math.PI)};
 let M=null; // 目前的縮圖：a查詢點 pts預報點 tw所在鄉鎮 W,H大小 cx,cy中心 z縮放 home起始畫面 tiles圖磚
 const ZMIN=7;
-function draw(a,pts,tw){
+/* 可以點、可以拖的透明層：重畫時沿用同一批元素，手指按著也不會斷 */
+const pinsHTML=pts=>pts.map((x,i)=>`<a href="${esc(x.p.url)}" target="_blank" rel="noopener" draggable="false" aria-label="${esc(`${i+1} ${x.p.kind==='town'?x.p.name:pname(x.p)+'，'+Core.CAT[x.p.cat]}，${dist(x.d)}，開氣象署預報`)}"><rect rx="6"/><rect rx="6"/></a>`).join('');
+function draw(a,pts,tw,keep){
   const b=$('mapbox'),s=$('map'),base=window.BASEMAP;b.hidden=false;
+  s.setAttribute('aria-label',`${label(a)}和附近預報點：`+pts.map((x,i)=>`${i+1} ${x.p.kind==='town'?x.p.name:pname(x.p)} ${dist(x.d)}`).join('，'));
+  if(keep&&M){Object.assign(M,{a,pts,tw,live:false});s.querySelector('#pins').innerHTML=pinsHTML(pts);$('cap').hidden=false;caption();paint();return} // 畫面範圍不動，只換點
   const W=Math.max(320,b.clientWidth),H=Math.round(Math.max(190,Math.min(400,Math.max(300,W*.62),innerHeight*.55)));
   const near=pts.slice(0,3),lim=Math.max(3,near[2].d*3),fit=pts.filter((x,i)=>i<3||x.d<=lim);
   const xs=[a,...fit.map(x=>x.p)].map(p=>mx(p.lon)),ys=[a,...fit.map(x=>x.p)].map(p=>my(p.lat)),km1=1/(40075*Math.cos(a.lat*Math.PI/180));
@@ -227,12 +237,11 @@ function draw(a,pts,tw){
   const home={cx:(Math.max(...xs)+Math.min(...xs))/2,cy:(Math.max(...ys)+Math.min(...ys))/2,z:Math.min(zmax,Math.log2(Math.min((W-150)/sx,(H-110)/sy)/256))};
   M={a,pts,tw,W,H,km1,zmax,home,...home,base,tiles:new Map(),ok:0,bad:new Set(),tz:0,busy:false};
   s.style.colorScheme=base?'light':'';s.setAttribute('viewBox',`0 0 ${W} ${H}`);
-  s.setAttribute('aria-label',`${label(a)}和附近預報點：`+pts.map((x,i)=>`${i+1} ${x.p.kind==='town'?x.p.name:pname(x.p)} ${dist(x.d)}`).join('，'));
-  s.innerHTML='<g class="v" aria-hidden="true"></g>'.repeat(3)+`<g><rect width="${W}" height="${H}" fill="transparent"/>`+pts.map((x,i)=>`<a href="${esc(x.p.url)}" target="_blank" rel="noopener" draggable="false" aria-label="${esc(`${i+1} ${x.p.kind==='town'?x.p.name:pname(x.p)+'，'+Core.CAT[x.p.cat]}，${dist(x.d)}，開氣象署預報`)}"><rect rx="6"/><rect rx="6"/></a>`).join('')+'</g>';$('cap').hidden=false;caption();paint();
+  s.innerHTML='<g class="v" aria-hidden="true"></g>'.repeat(3)+`<rect width="${W}" height="${H}" fill="transparent"/><g id="pins">${pinsHTML(pts)}</g><g id="qp" tabindex="0" role="button" aria-label="查詢點，拖曳或按方向鍵移動，放開後重新找附近的預報"><circle r="22" fill="transparent"/></g>`;$('cap').hidden=false;caption();paint();
 }
 function caption(){
   const lost=M.base&&!M.ok&&M.bad.size&&![...M.tiles.values()].some(t=>!t.done);
-  $('cap').textContent='點數字或名稱開預報，單指移動，兩指縮放。方形是鄉鎮，圓形是景點，上方為北。'+(!M.base?'':lost?'底圖暫時讀不到，先用鄉鎮界線代替。':'底圖：內政部國土測繪中心，臺灣通用電子地圖。');
+  $('cap').textContent='點數字或名稱開預報，單指移動，兩指縮放。拖曳粉紅色的查詢點可以換位置。方形是鄉鎮，圓形是景點，上方為北。'+(!M.base?'':lost?'底圖暫時讀不到，先用鄉鎮界線代替。':'底圖：內政部國土測繪中心，臺灣通用電子地圖。');
 }
 /* 圖磚：只載入看得到的；縮放時先把舊圖磚拉大縮小，停下來再換成合適的一層 */
 function tiles(S){
@@ -256,7 +265,7 @@ function prune(){ // 新的一層都到了，才拿掉舊的
   for(const[k,t]of M.tiles)if(!M.want.has(k)&&(full||t.off)){t.el.remove();M.tiles.delete(k)}
 }
 function paint(){
-  const{a,pts,tw,W,H,cx,cy,z,km1,base}=M,[land,,over,pins]=$('map').children,S=256*2**z,X=l=>W/2+(mx(l)-cx)*S,Y=l=>H/2+(my(l)-cy)*S;
+  const{a,pts,tw,W,H,cx,cy,z,km1,base}=M,[land,,over]=$('map').children,pins=$('pins'),grip=$('qp').firstChild,S=256*2**z,X=l=>W/2+(mx(l)-cx)*S,Y=l=>H/2+(my(l)-cy)*S;
   let g='';
   D.box.forEach((x,i)=>{if(X(x[0])>W||X(x[2])<0||Y(x[1])<0||Y(x[3])>H)return;
     g+=`<path d="${D.B[i].map(r=>'M'+r.map(p=>X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('L')+'Z').join('')}" fill="var(--${tw.includes(i)?'land':'land2'})" stroke="var(--line)" stroke-width="1.2" stroke-linejoin="round"/>`});
@@ -278,21 +287,29 @@ function paint(){
     if(qin||!out)lines+=`<line x1="${qx}" y1="${qy}" x2="${out?bx:px}" y2="${out?by:py}" stroke="var(--mag)" stroke-width="1.5" stroke-dasharray="4 4"/>`;
     if(!out&&Math.hypot(bx-px,by-py)>1)lines+=`<line x1="${px}" y1="${py}" x2="${bx}" y2="${by}" stroke="var(--ink)" stroke-width="1"/><circle cx="${px}" cy="${py}" r="3.5" fill="var(--ink)"/>`;
     marks+=(x.p.kind==='town'?`<rect x="${bx-11}" y="${by-11}" width="22" height="22" rx="4" fill="var(--line)" stroke="var(--land)" stroke-width="1.5"/>`:`<circle cx="${bx}" cy="${by}" r="11.5" fill="var(--ink)" stroke="var(--land)" stroke-width="1.5"/>`)+`<text x="${bx}" y="${by+4.5}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--bg)">${i+1}</text>`;
-    return{bx,by,t:(x.p.kind==='town'?x.p.name:pname(x.p)).replace(/^.*國家風景區\((.+)\)$/,'$1'),u:(x.d<.05?'就在這裡':dist(x.d))+(out&&!moved?'，在圖外':'')}});
+    return{bx,by,t:(x.p.kind==='town'?x.p.name:pname(x.p)).replace(/^.*國家風景區\((.+)\)$/,'$1'),u:dist(M.live?D.km(a.lat,a.lon,x.p.lat,x.p.lon):x.d)+(out&&!moved?'，在圖外':'')}});
   const put=(bx,by,t,u,r,c)=>{const w=Math.max([...t].length*14,[...u].length*12)+4,h=33;
     const q=best([[bx+r,by-h/2,bx+r+w,by+h/2],[bx-r-w,by-h/2,bx-r,by+h/2],[bx-w/2,by-r-h,bx+w/2,by-r],[bx-w/2,by+r,bx+w/2,by+r+h],[bx+r*.7,by-r-h+8,bx+r*.7+w,by-r+8],[bx-r*.7-w,by+r-8,bx-r*.7,by+r+h-8],[bx+r*.7,by+r-8,bx+r*.7+w,by+r+h-8],[bx-r*.7-w,by-r-h+8,bx-r*.7,by-r+8]]);box.push(q);
     const left=q[2]<=bx,mid=q[0]<bx&&q[2]>bx,tx=mid?(q[0]+q[2])/2:left?q[2]-2:q[0]+2,st=`text-anchor="${mid?'middle':left?'end':'start'}" stroke="var(--land)" stroke-width="4" stroke-linejoin="round" paint-order="stroke"`;
     texts+=`<text x="${tx}" y="${q[1]+14}" font-size="14" font-weight="700" fill="var(${c})" ${st}>${esc(t)}</text><text x="${tx}" y="${q[1]+29}" font-size="13" fill="var(${c})" ${st}>${esc(u)}</text>`;return q};
-  put(rx,ry,a.kind==='point'?'這個座標':label(a),qin?'查詢點':'查詢點，在圖外',15,'--mag');
+  put(rx,ry,a.kind==='point'&&!a.picked?'這個座標':label(a),(a.picked?`${a.lat.toFixed(4)}, ${a.lon.toFixed(4)}`:'查詢點')+(qin?'':'，在圖外'),15,'--mag');M.q=[rx,ry];grip.setAttribute('cx',rx.toFixed(1));grip.setAttribute('cy',ry.toFixed(1));
+  if(M.live)lines=`<path d="M0 ${qy}H${W}M${qx} 0V${H}" stroke="var(--mag)" stroke-width="1.2" opacity=".8"/>`+lines; // 手指會擋住點，用十字線看位置
   for(const m of N)m.q=put(m.bx,m.by,m.t,m.u,14,'--ink');
   /* 可以點的範圍：數字約44x44，旁邊有別的點時縮小；名稱整塊都能點 */
   const gap=(m,b)=>Math.max(b[0]-m.bx,m.bx-b[2],b[1]-m.by,m.by-b[3],0);
   N.forEach((m,i)=>{const h=Math.max(12,Math.min(22,gap(m,[rx-14,ry-14,rx+14,ry+14]),...N.filter(o=>o!==m).flatMap(o=>[Math.max(Math.abs(o.bx-m.bx),Math.abs(o.by-m.by))/2,gap(m,o.q)])));
-    const[u,v]=pins.children[i+1].children;for(const[el,b]of[[u,m.q],[v,[m.bx-h,m.by-h,m.bx+h,m.by+h]]])for(const[k,n]of[['x',b[0]],['y',b[1]],['width',b[2]-b[0]],['height',b[3]-b[1]]])el.setAttribute(k,n.toFixed(1))});
+    const[u,v]=pins.children[i].children;for(const[el,b]of[[u,m.q],[v,[m.bx-h,m.by-h,m.bx+h,m.by+h]]])for(const[k,n]of[['x',b[0]],['y',b[1]],['width',b[2]-b[0]],['height',b[3]-b[1]]])el.setAttribute(k,n.toFixed(1))});
   over.innerHTML=lines+marks+`<circle cx="${rx}" cy="${ry}" r="12" fill="none" stroke="var(--land)" stroke-width="6"/><circle cx="${rx}" cy="${ry}" r="12" fill="none" stroke="var(--mag)" stroke-width="3"/><circle cx="${rx}" cy="${ry}" r="4.5" fill="var(--mag)" stroke="var(--land)" stroke-width="1.5"/>`+texts
     +`<path d="M14 ${H-14}v5h${bl}v-5" fill="none" stroke="var(--land)" stroke-width="5"/><path d="M14 ${H-14}v5h${bl}v-5" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="${14+bl/2}" y="${H-15}" text-anchor="middle" font-size="13" fill="var(--ink)" stroke="var(--land)" stroke-width="4" paint-order="stroke">${bar<1?bar*1000+'公尺':bar+'公里'}</text>`;
-  $('zin').disabled=z>=M.zmax-.01;$('zout').disabled=z<=ZMIN+.01;$('zhome').disabled=Math.abs(z-M.home.z)<.01&&Math.hypot(cx-M.home.cx,cy-M.home.cy)*S<1;
+  $('zin').disabled=z>=M.zmax-.01;$('zout').disabled=z<=ZMIN+.01;$('zhome').disabled=!cur?.picked&&Math.abs(z-M.home.z)<.01&&Math.hypot(cx-M.home.cx,cy-M.home.cy)*S<1;
 }
+/* 把查詢點移到地圖上選的位置：不存進記住的地名，也不查OpenStreetMap */
+function pick(lat,lon){
+  const orig=cur.picked?cur.orig:{cur,sel,all,lastMiss,text:$('q').value};turn++;cur={q:'選的位置',picked:true,orig,anchors:[{kind:'point',picked:true,name:'選的位置',lat:+lat.toFixed(5),lon:+lon.toFixed(5)}]};sel=0;all=false;lastMiss='';
+  const a=cur.anchors[0];$('q').value=`${a.lat}, ${a.lon}`;render(true);
+  const[i,d]=D.townsOf(a)[0];$('say').textContent=`改查地圖上選的位置，${d?'最近的鄉鎮是':'在'}${D.T[i].county}${D.T[i].name}。`;
+}
+function unpick(){const o=cur.orig;cur=o.cur;sel=o.sel;all=o.all;lastMiss=o.lastMiss;$('q').value=o.text;render()}
 /* 縮放和移動 */
 {
   const s=$('map');let raf=0,idle=0,anim=0;
@@ -310,35 +327,45 @@ function paint(){
   const mine=()=>{const S=256*2**M.z,x=M.W/2+(mx(M.a.lon)-M.cx)*S,y=M.H/2+(my(M.a.lat)-M.cy)*S;return x>0&&x<M.W&&y>0&&y<M.H?[x+(M.W/2-x)*.5,y+(M.H/2-y)*.5]:null}; // 按鈕縮放時，查詢點往中間靠
   const zoom=(d,px=M.W/2,py=M.H/2)=>glide({z:Math.max(ZMIN,Math.min(M.zmax,M.z+d)),pin:[...world(px,py),px,py]});
   const btn=d=>{const q=mine();if(!q)return zoom(d);const z=Math.max(ZMIN,Math.min(M.zmax,M.z+d)),S=256*2**z;glide({z,cx:mx(M.a.lon)-(q[0]-M.W/2)/S,cy:my(M.a.lat)-(q[1]-M.H/2)/S})};
-  $('zin').onclick=()=>btn(1);$('zout').onclick=()=>btn(-1);$('zhome').onclick=()=>glide(M.home);
+  $('zin').onclick=()=>btn(1);$('zout').onclick=()=>btn(-1);$('zhome').onclick=()=>cur.picked?unpick():glide(M.home);
   s.addEventListener('dblclick',e=>{e.preventDefault();if(!e.target.closest('a'))zoom(1,...at(e.clientX,e.clientY))});
   s.addEventListener('wheel',e=>{const d=-e.deltaY*(e.deltaMode?.05:e.ctrlKey?.01:.0025);if(!d||(d>0?M.z>=M.zmax:M.z<=ZMIN))return;e.preventDefault();cancelAnimationFrame(anim);const p=at(e.clientX,e.clientY);pin(...world(...p),...p,M.z+Math.max(-.6,Math.min(.6,d)));soon(true)},{passive:false});
   /* 滑鼠拖曳、單指移動、兩指縮放。moved：這次是在移動地圖，放開時不開連結 */
-  let drag=null,moved=false,rest=0;
+  let drag=null,moved=false,rest=0,grab=null,keys=0;
+  const isQ=e=>!!e.target.closest('#qp');
+  const take=(x,y)=>{const p=at(x,y);grab={dx:M.q[0]-p[0],dy:M.q[1]-p[1],a:M.a}};
+  const spot=(px,py)=>{const[x,y]=world(Math.max(0,Math.min(M.W,px)),Math.max(0,Math.min(M.H,py)));M.a={kind:'point',picked:true,name:'選的位置',lat:Math.atan(Math.sinh(Math.PI*(1-2*y)))*180/Math.PI,lon:x*360-180};M.live=true;soon(false)};
+  const carry=(x,y)=>{const p=at(x,y);spot(p[0]+grab.dx,p[1]+grab.dy)};
+  const drop=ok=>{const g=grab;grab=null;if(!M.live)return;if(ok)pick(M.a.lat,M.a.lon);else{M.a=g.a;M.live=false;soon(false)}};
+  s.addEventListener('keydown',e=>{
+    const v={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!isQ(e)||(!v&&e.key!=='Enter'))return;e.preventDefault();clearTimeout(keys);
+    const m=M,done=()=>{if(m===M&&M.live&&!grab)pick(M.a.lat,M.a.lon)};
+    if(v){const n=e.shiftKey?40:10;spot(M.q[0]+v[0]*n,M.q[1]+v[1]*n);paint();keys=setTimeout(done,900)}else done();
+  });
   const start=()=>{cancelAnimationFrame(anim);clearTimeout(rest);moved=false},stop=()=>{clearTimeout(rest);rest=setTimeout(()=>{moved=false},400)};
-  s.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.button)return;start();drag={x:e.clientX,y:e.clientY,w:world(...at(e.clientX,e.clientY))}});
-  s.addEventListener('pointermove',e=>{if(!drag)return;if(!e.buttons){drag=null;return}
+  s.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.button)return;start();if(isQ(e))take(e.clientX,e.clientY);drag={x:e.clientX,y:e.clientY,w:world(...at(e.clientX,e.clientY))}});
+  s.addEventListener('pointermove',e=>{if(!drag)return;if(!e.buttons){drag=null;if(grab)drop(false);return}
     if(!moved){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4)return;moved=true;s.setPointerCapture(e.pointerId);s.classList.add('drag')}
-    pin(...drag.w,...at(e.clientX,e.clientY),M.z);soon(true)});
-  for(const n of['pointerup','pointercancel'])s.addEventListener(n,()=>{if(!drag)return;drag=null;s.classList.remove('drag');stop()});
+    if(grab)return carry(e.clientX,e.clientY);pin(...drag.w,...at(e.clientX,e.clientY),M.z);soon(true)});
+  for(const n of['pointerup','pointercancel'])s.addEventListener(n,()=>{if(!drag)return;drag=null;s.classList.remove('drag');stop();if(grab)drop(n==='pointerup')});
   s.addEventListener('dragstart',e=>e.preventDefault());
   let one=null,two=null,tap=null;
   const on=e=>[...e.touches].filter(t=>s.contains(t.target)),pt=t=>world(...at(t.clientX,t.clientY)),mid=([a,b])=>({p:at((a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2),d:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))});
   const hold=e=>{if(e.cancelable)e.preventDefault()};
   s.addEventListener('touchstart',e=>{const T=on(e);
-    if(T.length===1){start();two=null;one={w:pt(T[0]),x:T[0].clientX,y:T[0].clientY,t:e.timeStamp}}
-    else{hold(e);one=null;moved=true;tap=null;const m=mid(T);two=T.length===2?{w:world(...m.p),d:m.d,z:M.z}:null}},{passive:false});
+    if(T.length===1){start();two=null;if(isQ(e))take(T[0].clientX,T[0].clientY);one={w:pt(T[0]),x:T[0].clientX,y:T[0].clientY,t:e.timeStamp}}
+    else{hold(e);if(grab)drop(false);one=null;moved=true;tap=null;const m=mid(T);two=T.length===2?{w:world(...m.p),d:m.d,z:M.z}:null}},{passive:false});
   s.addEventListener('touchmove',e=>{const T=on(e);
-    if(one&&T.length===1){const t=T[0];if(!moved){if(Math.hypot(t.clientX-one.x,t.clientY-one.y)<8)return;moved=true;one.w=pt(t)}
-      hold(e);pin(...one.w,...at(t.clientX,t.clientY),M.z);soon(true)}
+    if(one&&T.length===1){const t=T[0];if(!moved){if(Math.hypot(t.clientX-one.x,t.clientY-one.y)<(grab?4:8))return;moved=true;one.w=pt(t)}
+      hold(e);if(grab)return carry(t.clientX,t.clientY);pin(...one.w,...at(t.clientX,t.clientY),M.z);soon(true)}
     else if(two&&T.length===2){hold(e);const m=mid(T);pin(...two.w,...m.p,two.z+Math.log2(m.d/two.d));soon(true)}},{passive:false});
   s.addEventListener('touchend',e=>{const T=on(e);two=null;
     if(T.length){const m=T.length===2&&mid(T);one=T.length===1?{w:pt(T[0])}:null;if(m)two={w:world(...m.p),d:m.d,z:M.z};return}
     if(one&&!moved&&e.timeStamp-one.t<350){const c=e.changedTouches[0],l=!!e.target.closest('a');
       if(tap&&e.timeStamp-tap.t<350&&Math.hypot(c.clientX-tap.x,c.clientY-tap.y)<30){hold(e);if(!tap.l&&!l)zoom(1,...at(c.clientX,c.clientY));tap=null}
       else tap={t:e.timeStamp,x:c.clientX,y:c.clientY,l}}else tap=null;
-    one=null;stop()},{passive:false});
-  s.addEventListener('touchcancel',()=>{one=two=tap=null;stop()});
+    one=null;stop();if(grab)drop(true)},{passive:false});
+  s.addEventListener('touchcancel',()=>{one=two=tap=null;stop();if(grab)drop(false)});
   /* 連結：移動地圖後不開，連點兩下只開一次 */
   let last=null,lastT=-1e4;
   s.addEventListener('click',e=>{const l=e.target.closest('a');if(!l)return;if((moved&&e.detail)||(l===last&&e.timeStamp-lastT<600)){e.preventDefault();return}last=l;lastT=e.timeStamp});
@@ -365,7 +392,8 @@ document.addEventListener('click',e=>{
   if(s.q){search(s.q);scrollTo({top:0})}
   else if(s.a!=null){sel=+s.a;all=false;if($('townBox').hidden)cur.chosen=true;render()}
   else if('back' in s){cur=cur.back;sel=0;all=false;render()}
-  else if(b.id==='more'){all=true;render()}
+  else if(b.id==='more'){all=true;render(true)}
+  else if('home' in s)unpick();
   else if(s.k)browseTowns(s.k);
   else if(s.c&&D)s.c==='town'?browseTowns():browse(s.c);
   else if(s.p){turn++;const p=D.P.find(x=>x.id===s.p);hideOut();cur={q:p.name,anchors:[p],chosen:true,placeFirst:true};sel=0;all=false;lastMiss='';$('q').value=p.name;render();scrollTo({top:0})}

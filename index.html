@@ -22,18 +22,21 @@ button{cursor:pointer}
 [hidden]{display:none!important}
 .in{max-width:760px;margin:0 auto;padding:0 16px}
 header{background:var(--sea);padding:22px 0 18px}
-h1{font-size:45px;line-height:1.05;font-weight:900;margin:0 0 14px}
+h1{font-size:clamp(45px,17vw,72px);white-space:nowrap;line-height:1.05;font-weight:900;margin:0 0 14px}
 form{display:flex;gap:8px}
 .box{flex:1;display:flex;background:var(--field);border:2px solid var(--ink);border-radius:8px}
-.box input{flex:1;border:0;background:none;padding:12px;min-height:60px;font-size:23px;outline-offset:-5px}
-#mic{width:62px;flex:none;border:0;border-left:1px solid var(--rule);background:none;display:grid;place-items:center}
+.box input{flex:1;border:0;background:none;padding:12px;min-height:clamp(62px,19vw,75px);font-size:clamp(23px,7.3vw,29px);outline-offset:-5px}
+#mic svg{width:clamp(31px,9.6vw,38px);height:auto}
+#mic{width:clamp(60px,18vw,76px);flex:none;border:0;border-left:1px solid var(--rule);background:none;display:grid;place-items:center}
 #mic.on{background:var(--mag);color:var(--onmag)}
-#go{border:0;border-radius:8px;background:var(--ink);color:var(--bg);font-size:21px;font-weight:700;padding:0 19px;min-height:60px}
+#go{border:0;border-radius:8px;background:var(--ink);color:var(--bg);font-size:clamp(21px,6.6vw,26px);font-weight:700;padding:0 clamp(16px,5vw,22px);min-height:clamp(62px,19vw,75px)}
 #say{margin:8px 0 0;min-height:1.55em;font-size:15px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{border:1px solid var(--ink);background:none;border-radius:22px;min-height:44px;padding:4px 14px}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-#recent{margin-top:6px}
+#recent{margin-top:6px;gap:8px 6px}#recent:empty{display:none}
+#recent button{position:relative;font-size:13.5px;line-height:1.4;min-height:32px;padding:3px 10px;border-radius:16px}#recent button::after{content:'';position:absolute;inset:-5px -3px}
+body:has(#mapbox[hidden]) #say:empty{min-height:0;margin:0}
 #sent{margin:12px 0 0;font-size:14px}
 .link{border:0;background:none;padding:6px 0;min-height:32px;color:var(--mag);font-weight:700;text-decoration:underline}
 .warn small{display:block;margin-top:4px;color:var(--dim);font-size:13px}.warn small a{color:inherit!important;font-weight:400!important}
@@ -48,7 +51,7 @@ form{display:flex;gap:8px}
 #map .v{pointer-events:none}#map a{cursor:pointer;outline:0;-webkit-user-drag:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}#map a rect{fill:transparent}#map a:focus-visible rect{stroke:var(--mag);stroke-width:3}#map a:active rect{fill:var(--mag);fill-opacity:.18}
 #map.drag a{cursor:grabbing}
 #qp{pointer-events:none;outline:0}#qp:focus-visible circle{stroke:var(--mag);stroke-width:3}
-#cap{margin:8px 0 0;font-size:14px}
+#cap{margin:8px 0 0;font-size:14px}#cap small{display:block;font-size:12px}
 h2{font-size:22px;line-height:1.2;font-weight:900;margin:26px 0 4px}
 h2+p,.note{margin:0 0 10px;color:var(--dim);font-size:15px}
 .note b{color:var(--ink)}
@@ -119,7 +122,6 @@ footer a{color:inherit}
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-const START=['知本','日月潭','合歡山','阿里山','太平山'];
 let D=null,cur=null,sel=0,all=false,lastMiss='',recent=store.get('recent',[]),mine=store.get('mine',[]),pending='';
 const dist=d=>d<.05?'就在這裡':d<10?d.toFixed(1)+'公里':Math.round(d)+'公里';
 const pname=p=>p.route&&/縣$/.test(p.name)?p.route:p.name;
@@ -128,8 +130,7 @@ const townName=a=>D.townsOf(a).slice(0,1).map(([i])=>D.T[i].county+D.T[i].name)[
 const row=(u,t,s,d,x,n)=>`<li><a class="row" href="${esc(u)}" target="_blank" rel="noopener"><strong>${n?`<span class="n">${n}</span>`:''}${esc(t)}</strong><small>${esc(s)}</small><span class="d">${esc(d)}${x?`<i>${esc(x)}</i>`:''}</span></a></li>`;
 
 function drawRecent(){
-  const r=[...new Set([...recent,...START])].slice(0,6);
-  $('recent').innerHTML=r.map(x=>`<button type="button" data-q="${esc(x)}">${esc(x)}</button>`).join('');
+  $('recent').innerHTML=recent.slice(0,6).map(x=>`<button type="button" data-q="${esc(x)}">${esc(x)}</button>`).join('');
 }
 /* 送去查地圖的名稱：只拿掉前後的問句和天氣用詞，其他照使用者打的 */
 function askName(q){
@@ -241,7 +242,7 @@ function draw(a,pts,tw,keep){
 }
 function caption(){
   const lost=M.base&&!M.ok&&M.bad.size&&![...M.tiles.values()].some(t=>!t.done);
-  $('cap').textContent='點數字或名稱開預報，點地圖其他地方會移動查詢點。單指移動地圖，兩指縮放。方形是鄉鎮，圓形是景點，上方為北。'+(!M.base?'':lost?'底圖暫時讀不到，先用鄉鎮界線代替。':'底圖：內政部國土測繪中心，臺灣通用電子地圖。');
+  $('cap').innerHTML='點數字或名稱開預報，點地圖其他地方會移動查詢點。'+(!M.base?'':`<small>${lost?'底圖暫時讀不到，先用鄉鎮界線代替。':'底圖：內政部國土測繪中心，臺灣通用電子地圖。'}</small>`);
 }
 /* 圖磚：只載入看得到的；縮放時先把舊圖磚拉大縮小，停下來再換成合適的一層 */
 function tiles(S){

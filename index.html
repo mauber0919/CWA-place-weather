@@ -252,7 +252,7 @@ function draw(a,pts,tw,keep){
 }
 function caption(){
   const lost=M.base&&!M.ok&&M.bad.size&&![...M.tiles.values()].some(t=>!t.done);
-  $('cap').innerHTML='點數字或名稱開預報，點地圖其他地方會移動查詢點。'+(!M.base?'':`<small>${lost?'底圖暫時讀不到，先用鄉鎮界線代替。':'底圖：內政部國土測繪中心，臺灣通用電子地圖。'}</small>`);
+  $('cap').innerHTML='點數字或名稱開預報，點地圖移動查詢點。'+(!M.base?'':`<small>${lost?'底圖暫時讀不到，先用鄉鎮界線代替。':'底圖：臺灣通用電子地圖。'}</small>`);
 }
 /* 圖磚：只載入看得到的；縮放時先把舊圖磚拉大縮小，停下來再換成合適的一層 */
 function tiles(S){

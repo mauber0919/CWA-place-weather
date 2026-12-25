@@ -76,7 +76,12 @@ a.row:hover strong{text-decoration:underline}
 .more{width:100%;background:var(--fill);color:var(--main);font-weight:600;border-radius:22px;min-height:44px;margin-top:12px}
 #cats{margin-top:8px}
 #list h3{font-size:16px;margin:18px 0 6px}
-section.browse{padding-bottom:30px}
+#browse{margin:24px 0 36px;border:solid var(--rule);border-width:1px 0}
+#browse summary{display:flex;align-items:center;justify-content:space-between;min-height:56px;cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent}
+#browse summary::-webkit-details-marker{display:none}
+#browse h2{margin:0;font-size:18px}
+#browse summary svg{color:var(--main)}#browse[open] summary svg{transform:rotate(180deg)}
+#browse[open]{padding-bottom:20px}
 .group{font-weight:600;margin:14px 0 6px}
 #miss a{font-weight:600}
 footer{background:var(--land2);padding:18px 0 28px;font-size:14px;color:var(--dim)}
@@ -106,15 +111,15 @@ footer a{color:inherit}
 <div id="out"><div id="townBox" hidden><h2>鄉鎮預報</h2><p id="townNote"></p><ol id="towns"></ol></div>
 <div id="spotBox" hidden><h2 id="spotT">附近景點預報</h2><p id="spotNote"></p><ol id="spots"></ol><button class="more" id="more" hidden></button></div></div>
 <p id="alt" class="warn" hidden>附近有登山預報點。山上的溫度可能和鄉鎮預報差很多，兩個都看一下比較準。</p>
-<section class="browse"><h2>照類別找</h2>
-<div id="cats"></div><div id="list"></div></section>
+<details id="browse"><summary><h2>照類別找</h2><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+<div id="cats"></div><div id="list"></div></details>
 </div>
 </main>
 <footer><div class="in">
 <p>這是個人製作的查詢工具，不是中央氣象署的網站，預報資料以氣象署頁面為準。</p>
 <p><a href="sources.html">全臺灣各鄉鎮市區預報資料</a>：此開放資料依<a href="https://data.gov.tw/license" target="_blank" rel="noopener">政府資料開放授權條款</a>進行公眾釋出。</p>
 <p>地圖底圖：內政部國土測繪中心，臺灣通用電子地圖(套疊等高線)開放資料版，依政府資料開放授權條款使用。</p>
-<p id="sent">氣象署地點表裡沒有的地名，會送到OpenStreetMap，用<a href="https://nominatim.org/" target="_blank" rel="noopener">Nominatim</a>查位置。地點資料© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap貢獻者</a>，依ODbL授權。</p>
+<p id="sent">其他地名查詢：© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap貢獻者</a>，ODbL授權。</p>
 </div></footer>
 <script src="core.js"></script>
 <script src="osm.js"></script>
@@ -390,6 +395,7 @@ function drawCats(){
   $('cats').innerHTML=`<div class="chips"><button type="button" data-c="town" aria-pressed="false">鄉鎮市區</button></div><p class="group">休閒旅遊</p><div class="chips">${Core.LEISURE.map(btn).join('')}</div><p class="group">親海旅遊</p><div class="chips">${Core.SEA.map(btn).join('')}</div>`;
 }
 function browseTowns(only){
+  $('browse').open=true;
   mark('town');
   if(!only){$('list').innerHTML=`<h3>先選縣市</h3><div class="chips">${D.COUNTY.map(c=>`<button type="button" data-k="${c}">${c}</button>`).join('')}</div>`;return}
   $('list').innerHTML=`<h3>${esc(only)}</h3><div class="chips">${D.T.filter(t=>t.county===only).map(t=>`<button type="button" data-q="${esc(t.county+t.name)}">${esc(t.name)}</button>`).join('')}</div>`;
@@ -401,13 +407,13 @@ function browse(c){
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const s=b.dataset;
-  if(s.q){search(s.q);scrollTo({top:0})}
+  if(s.q){$('browse').open=false;search(s.q);scrollTo({top:0})}
   else if(s.a!=null){sel=+s.a;all=false;if($('townBox').hidden)cur.chosen=true;render()}
   else if(b.id==='more'){all=true;render(true)}
   else if('home' in s)unpick();
   else if(s.k)browseTowns(s.k);
   else if(s.c&&D)s.c==='town'?browseTowns():browse(s.c);
-  else if(s.p){turn++;const p=D.P.find(x=>x.id===s.p);hideOut();cur={q:p.name,anchors:[p],chosen:true,placeFirst:true};sel=0;all=false;lastMiss='';$('q').value=p.name;render();scrollTo({top:0})}
+  else if(s.p){turn++;const p=D.P.find(x=>x.id===s.p);hideOut();cur={q:p.name,anchors:[p],chosen:true,placeFirst:true};sel=0;all=false;lastMiss='';$('q').value=p.name;render();$('browse').open=false;scrollTo({top:0})}
 });
 $('f').addEventListener('submit',e=>{e.preventDefault();$('q').blur();search($('q').value)});
 

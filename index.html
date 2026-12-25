@@ -34,6 +34,9 @@ form{display:flex;gap:8px}
 .chips button{border:1px solid var(--ink);background:none;border-radius:22px;min-height:44px;padding:4px 14px}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #recent{margin-top:6px}
+#sent{margin:12px 0 0;font-size:14px}
+.link{border:0;background:none;padding:6px 0;min-height:32px;color:var(--mag);font-weight:700;text-decoration:underline}
+.warn small{display:block;margin-top:4px;color:var(--dim);font-size:13px}.warn small a{color:inherit!important;font-weight:400!important}
 #map{display:block;width:100%;max-width:760px;margin:0 auto;height:auto;background:var(--sea)}
 #map text{font-family:inherit}
 #cap{margin:8px 0 0;font-size:14px}
@@ -74,6 +77,7 @@ footer a{color:inherit}
 </form>
 <p id="say" aria-live="polite"></p>
 <div id="recent" class="chips"></div>
+<p id="sent" hidden>表裡沒有的地名會送到OpenStreetMap查位置，請不要輸入機密的地點名稱。</p>
 </div></header>
 <main>
 <svg id="map" role="img" aria-label="附近預報點地圖" hidden></svg>
@@ -93,9 +97,12 @@ footer a{color:inherit}
 <p>鄉鎮的預報點是鄉鎮市區公所，山區地點離公所常有十幾公里以上，溫度可能差很多。</p>
 <p>提供機關/交通部中央氣象署<br>鄉鎮天氣預報-全臺灣各鄉鎮市區預報資料(F-D0047-093)，2026年12月25日下載。此開放資料依<a href="https://data.gov.tw/license" target="_blank" rel="noopener">政府資料開放授權條款</a>進行公眾釋出。</p>
 <p>地圖底圖：內政部國土測繪中心，臺灣通用電子地圖(套疊等高線)開放資料版，依政府資料開放授權條款使用。</p>
+<p>表裡沒有的地名：© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap貢獻者</a>，依ODbL授權，用<a href="https://nominatim.org/" target="_blank" rel="noopener">Nominatim</a>查詢。</p>
 <p>景點名稱與座標主要讀自<a href="https://www.cwa.gov.tw/V8/C/" target="_blank" rel="noopener">中央氣象署網站</a>。鄉鎮與村里界線：<a href="https://data.gov.tw/dataset/7438" target="_blank" rel="noopener">內政部村里界圖</a>，2021年版。</p>
 </div></footer>
 <script src="core.js"></script>
+<script src="osm.js"></script>
+<script>Osm.ready.then(on=>{document.getElementById('sent').hidden=!on})</script>
 <script src="api.js"></script>
 <!-- 底圖：臺灣通用電子地圖(套疊等高線)開放資料版，內政部國土測繪中心 -->
 <script>window.BASEMAP={url:'https://wmts.nlsc.gov.tw/wmts/EMAP5_OPENDATA/default/GoogleMapsCompatible/{z}/{y}/{x}',max:15}</script>
@@ -108,14 +115,31 @@ let D=null,cur=null,sel=0,all=false,lastMiss='',recent=store.get('recent',[]),mi
 const dist=d=>d<.05?'就在這裡':d<10?d.toFixed(1)+'公里':Math.round(d)+'公里';
 const pname=p=>p.route&&/縣$/.test(p.name)?p.route:p.name;
 const label=a=>a.kind==='town'?a.county+a.name:a.kind==='village'?D.T[a.town].county+D.T[a.town].name+a.name:a.kind==='place'?pname(a):a.name;
+const townName=a=>D.townsOf(a).slice(0,1).map(([i])=>D.T[i].county+D.T[i].name)[0];
 const row=(u,t,s,d,x,n)=>`<li><a class="row" href="${esc(u)}" target="_blank" rel="noopener"><strong>${n?`<span class="n">${n}</span>`:''}${esc(t)}</strong><small>${esc(s)}</small><span class="d">${esc(d)}${x?`<i>${esc(x)}</i>`:''}</span></a></li>`;
 
 function drawRecent(){
   const r=[...new Set([...recent,...START])].slice(0,6);
   $('recent').innerHTML=r.map(x=>`<button type="button" data-q="${esc(x)}">${esc(x)}</button>`).join('');
 }
+/* 送去查地圖的名稱：只拿掉前後的問句和天氣用詞，其他照使用者打的 */
+function askName(q){
+  const n=q.normalize('NFKC').trim().replace(/[?？!！。]+$/,'').replace(/^(請問|我想知道|我想查|我想看|幫我查|我要去|我在|查一下|查詢|查)+/,'').replace(/(今天|明天|後天|這週|週末)?(的)?(天氣預報|氣象預報|氣象報告|天氣|氣象|預報)(怎麼樣|怎樣|如何|好不好|好嗎)?$/,'').trim();
+  return n||q.trim();
+}
+let turn=0;
+async function osmSearch(f,q){
+  const me=++turn,name=askName(q);cur=null;hideOut();$('say').textContent=`表裡沒有「${name}」，正在OpenStreetMap找。`;
+  let L=null;try{L=await Osm.find(name)}catch(e){if(me===turn&&e.message==='net')f.osmFail=true}
+  if(me!==turn)return;
+  if(L?.length){
+    cur={q:name,osm:true,anchors:L.map(o=>({kind:'osm',...o})),back:f.anchors.length?f:null};sel=0;all=false;lastMiss=f.q;
+    recent=[name,...recent.filter(x=>x!==name)].slice(0,6);store.set('recent',recent);drawRecent();render();return;
+  }
+  f.osmNone=!!L;f.ask=name;if(f.anchors.length){cur=f;sel=0;all=false;render()}else miss(f.q,f);
+}
 function search(q){
-  q=q.trim();if(!q)return;
+  q=q.trim();if(!q)return;turn++;
   if(!D){pending=q;$('say').textContent='地點資料載入中';return}
   $('q').value=q;$('list').innerHTML='';mark('');
   const f=D.find(q,mine);
@@ -124,6 +148,7 @@ function search(q){
     f.anchors[0].name=lastMiss;mine=[[lastMiss,f.anchors[0].lat,f.anchors[0].lon],...mine.filter(m=>m[0]!==lastMiss)].slice(0,50);store.set('mine',mine);
     f.saved=lastMiss;$('q').value=lastMiss;
   }
+  if((!f.anchors.length||f.approx)&&window.Osm){osmSearch(f,q);return}
   if(!f.anchors.length){cur=null;hideOut();miss(f.q);return}
   cur=f;sel=0;all=false;lastMiss='';
   const name=f.saved||(f.anchors[0].kind==='point'?'':f.q);
@@ -132,19 +157,24 @@ function search(q){
 }
 function hideOut(){$('map').setAttribute('hidden','');for(const i of['cap','who','townBox','spotBox','alt','miss'])$(i).hidden=true} // svg沒有hidden屬性，要用setAttribute
 function gmap(q){return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q)}
-function miss(q){
+const osmSaid=f=>f?.osmNone?'，OpenStreetMap也找不到':f?.osmFail?'，OpenStreetMap現在連不上':'';
+function miss(q,f){
   lastMiss=q;$('say').textContent='';$('miss').hidden=false;
-  $('miss').innerHTML=`表裡沒有「${esc(q)}」。<a href="${esc(gmap(q))}" target="_blank" rel="noopener">在Google地圖找${esc(q)}</a>，長按地點複製經緯度，貼回上面的框，就會找附近的預報，並記住這個地名。`;
+  $('miss').innerHTML=`表裡沒有「${esc(f?.ask||q)}」${osmSaid(f)}。<a href="${esc(gmap(q))}" target="_blank" rel="noopener">在Google地圖找${esc(q)}</a>，長按地點複製經緯度，貼回上面的框，就會找附近的預報，並記住這個地名。`;
 }
 function render(){
   const f=cur,A=f.anchors,many=new Set(A.flatMap(a=>D.townsOf(a).map(t=>t[0]))).size;
   hideOut();$('say').textContent=f.saved?`記住「${f.saved}」了，下次直接說就找得到。`:'';
-  if(f.approx){$('miss').hidden=false;lastMiss=f.q;$('miss').innerHTML=`表裡沒有「${esc(f.q)}」，下面是「${esc(f.approx)}」的結果，可能不是同一個地方。<a href="${esc(gmap(f.q))}" target="_blank" rel="noopener">在Google地圖找${esc(f.q)}</a>，複製經緯度貼回來會比較準。`}
-  const choose=many>3&&!f.chosen;
+  if(f.approx){$('miss').hidden=false;lastMiss=f.q;$('miss').innerHTML=`表裡沒有「${esc(f.ask||f.q)}」${osmSaid(f)}。下面是「${esc(f.approx)}」的結果，可能不是同一個地方。<a href="${esc(gmap(f.q))}" target="_blank" rel="noopener">在Google地圖找${esc(f.q)}</a>，複製經緯度貼回來會比較準。`}
+  if(f.osm){
+    const a=A[sel],one=A.length===1||f.chosen;$('miss').hidden=false;
+    $('miss').innerHTML=(one?`「${esc(f.q)}」不在氣象署的地點表裡，用的是OpenStreetMap找到的位置：<b>${esc(a.name)}</b>(${esc(a.type)}，${esc(townName(a))})。`:`「${esc(f.q)}」不在氣象署的地點表裡，OpenStreetMap找到${A.length}個。`)+`位置不對的話，<a href="${esc(gmap(f.q))}" target="_blank" rel="noopener">在Google地圖找</a>，複製經緯度貼回上面的框。${f.back?` <button type="button" class="link" data-back>改看表裡的「${esc(f.back.approx)}」</button>`:''}<small>地點資料© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap貢獻者</a></small>`;
+  }
+  const choose=!f.chosen&&(f.osm?A.length>1:many>3);
   if(A.length>1){
     $('who').hidden=false;$('whoT').textContent=choose?`「${f.q}」有${A.length}個地方，要查哪一個?`:'距離從哪裡算';
-    $('who').querySelector('p').textContent=choose?'':'同名的地方不只一個，點一下就換。';
-    $('who').querySelector('.chips').innerHTML=A.slice(0,40).map((a,i)=>`<button type="button" data-a="${i}" aria-pressed="${!choose&&i===sel}">${esc(label(a))}${a.kind==='place'?'('+Core.CAT[a.cat]+')':''}</button>`).join('');
+    $('who').querySelector('p').textContent=choose?'':f.osm?'不是這個的話，點一下就換。':'同名的地方不只一個，點一下就換。';
+    $('who').querySelector('.chips').innerHTML=A.slice(0,40).map((a,i)=>`<button type="button" data-a="${i}" aria-pressed="${!choose&&i===sel}">${esc(label(a))}${a.kind==='place'?'('+Core.CAT[a.cat]+')':a.kind==='osm'?esc(`(${a.type}，${townName(a)})`):''}</button>`).join('');
   }
   if(choose)return;
   const a=A[sel],tw=new Map();
@@ -241,10 +271,11 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const s=b.dataset;
   if(s.q){search(s.q);scrollTo({top:0})}
   else if(s.a!=null){sel=+s.a;all=false;if($('townBox').hidden)cur.chosen=true;render()}
+  else if('back' in s){cur=cur.back;sel=0;all=false;render()}
   else if(b.id==='more'){all=true;render()}
   else if(s.k)browseTowns(s.k);
   else if(s.c&&D)s.c==='town'?browseTowns():browse(s.c);
-  else if(s.p){const p=D.P.find(x=>x.id===s.p);hideOut();cur={q:p.name,anchors:[p],chosen:true,placeFirst:true};sel=0;all=false;lastMiss='';$('q').value=p.name;render();scrollTo({top:0})}
+  else if(s.p){turn++;const p=D.P.find(x=>x.id===s.p);hideOut();cur={q:p.name,anchors:[p],chosen:true,placeFirst:true};sel=0;all=false;lastMiss='';$('q').value=p.name;render();scrollTo({top:0})}
 });
 $('f').addEventListener('submit',e=>{e.preventDefault();$('q').blur();search($('q').value)});
 

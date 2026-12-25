@@ -8,13 +8,19 @@
 
 - 查地名、看地圖、點氣象署的連結，都不用帳號或授權碼。
 - 想在頁面裡直接看逐時預報表，每個人要到[氣象資料開放平臺](https://opendata.cwa.gov.tw/)免費申請自己的授權碼。授權碼只存在自己裝置的瀏覽器，請不要寫進這個儲存庫。
-- 查不到的地名，可以在Google地圖複製經緯度貼回來，頁面會在這台裝置記住。
+- 表裡沒有的地名，會在按下「查」以後送到OpenStreetMap的Nominatim查位置，結果存在自己的裝置。請不要輸入機密的地點名稱。
+- 還是查不到的地名，可以在Google地圖複製經緯度貼回來，頁面會在這台裝置記住。
+
+## 停用OpenStreetMap查詢
+
+這項查詢要遵守[Nominatim使用規定](https://operations.osmfoundation.org/policies/nominatim/)：所有使用者合計每秒最多1次、不做邊打邊查、不批次查詢。如果使用量變大或接到停用要求，把`config.json`的`osm`改成`false`就會停用，不用改程式。
 
 ## 資料來源
 
 - 提供機關/交通部中央氣象署，鄉鎮天氣預報-全臺灣各鄉鎮市區預報資料(F-D0047-093)、育樂天氣預報(F-B0053-073)及網站景點清單，2026年12月25日取得。
 - 內政部國土測繪中心，臺灣通用電子地圖(套疊等高線)開放資料版；村里界圖，2021年版。
 - 以上開放資料依[政府資料開放授權條款](https://data.gov.tw/license)進行公眾釋出。
+- 表裡沒有的地名：© [OpenStreetMap貢獻者](https://www.openstreetmap.org/copyright)，ODbL授權。
 - 界線檔由[taiwan-atlas](https://www.npmjs.com/package/taiwan-atlas)簡化而來，授權見THIRD-PARTY.txt。
 
 部分景點在氣象署原始資料中的鄉鎮標示與實際位置不同，這裡依界線和地圖查詢做了更正。

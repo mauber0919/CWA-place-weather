@@ -214,13 +214,13 @@ function draw(a,pts,tw){
   const near=pts.slice(0,3),lim=Math.max(3,near[2].d*3),fit=pts.filter((x,i)=>i<3||x.d<=lim);
   const xs=[a,...fit.map(x=>x.p)].map(p=>mx(p.lon)),ys=[a,...fit.map(x=>x.p)].map(p=>my(p.lat));
   const km1=1/(40075*Math.cos(a.lat*Math.PI/180)),sx=Math.max(1.2*km1,Math.max(...xs)-Math.min(...xs)),sy=Math.max(.8*km1,Math.max(...ys)-Math.min(...ys));
-  let z=Math.log2(Math.min((W-150)/sx,(H-110)/sy)/256);if(base)z=Math.min(base.max,Math.floor(z));
+  let z=Math.log2(Math.min((W-150)/sx,(H-110)/sy)/256);if(base)z=Math.min(base.max+.6,z);
   const S=256*2**z,cx=(Math.max(...xs)+Math.min(...xs))/2,cy=(Math.max(...ys)+Math.min(...ys))/2,X=l=>W/2+(mx(l)-cx)*S,Y=l=>H/2+(my(l)-cy)*S;
   let g='',names='';
   D.box.forEach((x,i)=>{if(X(x[0])>W||X(x[2])<0||Y(x[1])<0||Y(x[3])>H)return;
     g+=`<path d="${D.B[i].map(r=>'M'+r.map(p=>X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('L')+'Z').join('')}" fill="var(--${tw.includes(i)?'land':'land2'})" stroke="var(--line)" stroke-width="1.2" stroke-linejoin="round"/>`});
-  if(base){const n=2**z,x0=cx*n-W/512,y0=cy*n-H/512;
-    for(let i=Math.floor(x0);i<x0+W/256;i++)for(let j=Math.floor(y0);j<y0+H/256;j++)g+=`<image href="${base.url.replace('{z}',z).replace('{y}',j).replace('{x}',i)}" x="${((i-x0)*256).toFixed(1)}" y="${((j-y0)*256).toFixed(1)}" width="256.5" height="256.5"/>`}
+  if(base){const tz=Math.min(base.max,Math.floor(z+.65)),n=2**tz,p=S/n,x0=cx*n-W/2/p,y0=cy*n-H/2/p;
+    for(let i=Math.floor(x0);i<x0+W/p;i++)for(let j=Math.floor(y0);j<y0+H/p;j++)g+=`<image href="${base.url.replace('{z}',tz).replace('{y}',j).replace('{x}',i)}" x="${((i-x0)*p).toFixed(1)}" y="${((j-y0)*p).toFixed(1)}" width="${(p+.5).toFixed(1)}" height="${(p+.5).toFixed(1)}"/>`}
   const qx=X(a.lon),qy=Y(a.lat),box=[[qx-16,qy-16,qx+16,qy+16]],hit=b=>box.reduce((n,c)=>n+Math.max(0,Math.min(b[2],c[2])-Math.max(b[0],c[0]))*Math.max(0,Math.min(b[3],c[3])-Math.max(b[1],c[1])),0)+4*(Math.max(0,4-b[0])+Math.max(0,b[2]-W+4)+Math.max(0,4-b[1])+Math.max(0,b[3]-H+4))*20;
   const best=(L)=>L.reduce((m,b)=>{const h=hit(b);return h<m[0]?[h,b]:m},[1e9,L[0]])[1];
   const bar=[.2,.5,1,2,5,10,20,50].filter(k=>k*km1*S<=W*.3).pop()||.1,bl=bar*km1*S;

@@ -22,13 +22,13 @@ button{cursor:pointer}
 [hidden]{display:none!important}
 .in{max-width:760px;margin:0 auto;padding:0 16px}
 header{background:var(--sea);padding:22px 0 18px}
-h1{font-size:34px;line-height:1.05;font-weight:900;margin:0 0 14px}
+h1{font-size:45px;line-height:1.05;font-weight:900;margin:0 0 14px}
 form{display:flex;gap:8px}
 .box{flex:1;display:flex;background:var(--field);border:2px solid var(--ink);border-radius:8px}
-.box input{flex:1;border:0;background:none;padding:10px 12px;min-height:48px;font-size:18px;outline-offset:-5px}
-#mic{width:52px;border:0;border-left:1px solid var(--rule);background:none;display:grid;place-items:center}
+.box input{flex:1;border:0;background:none;padding:12px;min-height:60px;font-size:23px;outline-offset:-5px}
+#mic{width:62px;flex:none;border:0;border-left:1px solid var(--rule);background:none;display:grid;place-items:center}
 #mic.on{background:var(--mag);color:var(--onmag)}
-#go{border:0;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:700;padding:0 18px;min-height:48px}
+#go{border:0;border-radius:8px;background:var(--ink);color:var(--bg);font-size:21px;font-weight:700;padding:0 19px;min-height:60px}
 #say{margin:8px 0 0;min-height:1.55em;font-size:15px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{border:1px solid var(--ink);background:none;border-radius:22px;min-height:44px;padding:4px 14px}
@@ -81,12 +81,12 @@ footer a{color:inherit}
 <h1>出差查天氣</h1>
 <form id="f" role="search">
 <div class="box"><input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="地名" placeholder="說或打地名">
-<button id="mic" type="button" aria-label="用說的" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+<button id="mic" type="button" aria-label="用說的" hidden><svg width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
 <button id="go">查</button>
 </form>
 <p id="say" aria-live="polite"></p>
 <div id="recent" class="chips"></div>
-<p id="sent" hidden>表裡沒有的地名會送到OpenStreetMap查位置，請不要輸入機密的地點名稱。</p>
+<p id="sent" hidden>表裡沒有的地名會送到OpenStreetMap查位置。</p>
 </div></header>
 <main>
 <div id="mapbox" hidden><svg id="map" role="group" aria-label="附近預報點地圖"></svg><div id="zoom"><button type="button" id="zin" aria-label="放大地圖">+</button><button type="button" id="zout" aria-label="縮小地圖">−</button><button type="button" id="zhome" aria-label="回到起始畫面"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/></svg></button></div></div>
@@ -97,7 +97,7 @@ footer a{color:inherit}
 <div id="out"><div id="townBox" hidden><h2>鄉鎮預報</h2><p id="townNote"></p><ol id="towns"></ol></div>
 <div id="spotBox" hidden><h2 id="spotT">附近景點預報</h2><p id="spotNote"></p><ol id="spots"></ol><button class="more" id="more" hidden></button></div></div>
 <p id="alt" class="warn" hidden>附近有登山預報點。山上的溫度可能和鄉鎮預報差很多，兩個都看一下比較準。</p>
-<section class="browse"><h2>照類別找</h2><p>點一個類別，列出全部地點。</p>
+<section class="browse"><h2>照類別找</h2>
 <div id="cats"></div><div id="list"></div></section>
 </div>
 </main>

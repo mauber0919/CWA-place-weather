@@ -46,6 +46,9 @@ body:has(#mapbox[hidden]) #say:empty{min-height:0}
 #mapbox{position:relative;width:min(728px,100% - 32px);margin:16px auto 0}
 #map{display:block;width:100%;height:auto;background:var(--sea);border-radius:16px;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #map.drag{cursor:grabbing}
+#base{position:absolute;top:8px;left:8px;display:flex;padding:3px;border-radius:12px;background:#fff;box-shadow:0 1px 5px #0000004d}
+#base button{min-width:50px;height:38px;padding:0 9px;border-radius:9px;background:none;font-size:15px;font-weight:600;touch-action:manipulation}
+#base button[aria-pressed=true]{background:var(--main);color:#fff}
 #zoom{position:absolute;top:8px;right:8px;display:grid;border-radius:12px;overflow:hidden;box-shadow:0 1px 5px #0000004d}
 #zoom button{width:44px;height:44px;padding:0;background:#fff;color:var(--main);display:grid;place-items:center}
 #zoom button+button{border-top:1px solid var(--rule)}
@@ -102,7 +105,7 @@ footer a{color:inherit}
 <div id="recent" class="chips"></div>
 </div></header>
 <main>
-<div id="mapbox" hidden><svg id="map" role="group" aria-label="附近預報點地圖"></svg><div id="zoom"><button type="button" id="zin" aria-label="放大地圖"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button><button type="button" id="zout" aria-label="縮小地圖"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16"/></svg></button><button type="button" id="zhome" aria-label="回到起始畫面"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/></svg></button></div></div>
+<div id="mapbox" hidden><svg id="map" role="group" aria-label="附近預報點地圖"></svg><div id="base" role="group" aria-label="底圖"><button type="button" data-base="map" aria-pressed="true">地圖</button><button type="button" data-base="photo" aria-pressed="false">影像</button></div><div id="zoom"><button type="button" id="zin" aria-label="放大地圖"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button><button type="button" id="zout" aria-label="縮小地圖"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16"/></svg></button><button type="button" id="zhome" aria-label="回到起始畫面"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/></svg></button></div></div>
 <div class="in">
 <p id="cap" class="note" hidden></p>
 <div id="miss" class="warn" hidden></div>
@@ -125,8 +128,9 @@ footer a{color:inherit}
 <script src="osm.js"></script>
 <script>Osm.ready.then(on=>{document.getElementById('sent').hidden=!on})</script>
 <script>try{for(const k of Object.keys(localStorage))if(k==='cwa-key'||k==='cwa-count'||k.startsWith('cwa-f-'))localStorage.removeItem(k)}catch{}</script>
-<!-- 底圖：臺灣通用電子地圖(套疊等高線)開放資料版，內政部國土測繪中心 -->
-<script>window.BASEMAP={url:'https://wmts.nlsc.gov.tw/wmts/EMAP5_OPENDATA/default/GoogleMapsCompatible/{z}/{y}/{x}',max:15}</script>
+<!-- 底圖：內政部國土測繪中心，臺灣通用電子地圖(套疊等高線)開放資料版、臺灣通用正射影像(上面疊臺灣通用電子地圖透明圖層) -->
+<script>{const u=n=>`https://wmts.nlsc.gov.tw/wmts/${n}/default/GoogleMapsCompatible/{z}/{y}/{x}`;
+window.BASEMAPS={map:{urls:[u('EMAP5_OPENDATA')],max:15,name:'臺灣通用電子地圖'},photo:{urls:[u('PHOTO2'),u('EMAP2')],max:18,name:'臺灣通用正射影像',photo:true}}}</script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -236,12 +240,20 @@ function onMap(a){
   return top;
 }
 const mx=l=>(l+180)/360,my=l=>{const s=Math.sin(l*Math.PI/180);return.5-Math.log((1+s)/(1-s))/(4*Math.PI)};
+let baseName='map';try{if(localStorage.getItem('base')==='photo')baseName='photo'}catch{} // 記住上次選的底圖
+const markBase=()=>document.querySelectorAll('#base button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.base===baseName));markBase();
+/* 換底圖：位置和縮放不變；電子地圖沒有那麼細的層級時才退回去 */
+function setBase(n){
+  if(n===baseName)return;baseName=n;try{localStorage.setItem('base',n)}catch{}markBase();if(!M)return;
+  for(const t of M.tiles.values())t.el.remove();
+  Object.assign(M,{base:BASEMAPS[n],zmax:BASEMAPS[n].max+.6,tiles:new Map(),ok:0,bad:new Set(),tz:0,busy:false});M.z=Math.min(M.z,M.zmax);M.home={...M.home,z:Math.min(M.home.z,M.zmax)};caption();paint();
+}
 let M=null; // 目前的縮圖：a查詢點 pts預報點 tw所在鄉鎮 W,H大小 cx,cy中心 z縮放 home起始畫面 tiles圖磚
 const ZMIN=7;
 /* 可以點的透明層：重畫時沿用同一批元素，手指按著也不會斷 */
 const pinsHTML=pts=>pts.map((x,i)=>`<a href="${esc(x.p.url)}" target="_blank" rel="noopener" draggable="false" aria-label="${esc(`${i+1} ${x.p.kind==='town'?x.p.name:pname(x.p)+'，'+Core.CAT[x.p.cat]}，${dist(x.d)}，開氣象署預報`)}"><rect rx="6"/><rect rx="6"/></a>`).join('');
 function draw(a,pts,tw,keep){
-  const b=$('mapbox'),s=$('map'),base=window.BASEMAP;b.hidden=false;
+  const b=$('mapbox'),s=$('map'),base=BASEMAPS[baseName];b.hidden=false;
   s.setAttribute('aria-label',`${label(a)}和附近預報點：`+pts.map((x,i)=>`${i+1} ${x.p.kind==='town'?x.p.name:pname(x.p)} ${dist(x.d)}`).join('，'));
   if(keep&&M){Object.assign(M,{a,pts,tw,live:false});s.querySelector('#pins').innerHTML=pinsHTML(pts);$('cap').hidden=false;caption();paint();return} // 畫面範圍不動，只換點
   const W=Math.max(320,b.clientWidth),H=Math.round(Math.max(190,Math.min(400,Math.max(300,W*.62),innerHeight*.55)));
@@ -255,19 +267,20 @@ function draw(a,pts,tw,keep){
 }
 function caption(){
   const lost=M.base&&!M.ok&&M.bad.size&&![...M.tiles.values()].some(t=>!t.done);
-  $('cap').innerHTML='點數字或名稱開預報，點地圖可移動查詢點'+(!M.base?'':`<small>${lost?'底圖暫時讀不到，先用鄉鎮界線代替。':'底圖：臺灣通用電子地圖'}</small>`);
+  $('cap').innerHTML='點數字或名稱開預報，點地圖可移動查詢點'+(!M.base?'':`<small>${lost?'底圖暫時讀不到，先用鄉鎮界線代替。':'底圖：'+M.base.name}</small>`);
 }
 /* 圖磚：只載入看得到的；縮放時先把舊圖磚拉大縮小，停下來再換成合適的一層 */
 function tiles(S){
   const{W,H,cx,cy,base,z}=M,g=$('map').children[1],ideal=Math.max(ZMIN,Math.min(base.max,Math.floor(z+.65)));
   if(!M.busy||!M.tz||Math.abs(M.tz-ideal)>1)M.tz=ideal;
+  while(g.children.length<base.urls.length)g.append(document.createElementNS('http://www.w3.org/2000/svg','g'));
   const n=2**M.tz,p=S/n,x0=cx*n-W/2/p,y0=cy*n-H/2/p,want=new Set();
   for(let i=Math.floor(x0);i<x0+W/p;i++)for(let j=Math.floor(y0);j<y0+H/p;j++){
-    if(i<0||j<0||i>=n||j>=n)continue;const k=`${M.tz}/${j}/${i}`;want.add(k);if(M.tiles.has(k)||M.bad.has(k))continue;
-    const el=document.createElementNS('http://www.w3.org/2000/svg','image'),t={z:M.tz,i,j,el,done:false},m=M;
-    el.addEventListener('load',()=>{t.done=true;m.ok++;if(m===M)prune()});
-    el.addEventListener('error',()=>{m.tiles.delete(k);m.bad.add(k);el.remove();if(m===M){prune();caption()}});
-    el.setAttribute('href',base.url.replace('{z}',M.tz).replace('{y}',j).replace('{x}',i));M.tiles.set(k,t);g.append(el);
+    if(i<0||j<0||i>=n||j>=n)continue;base.urls.forEach((url,u)=>{const k=`${u}/${M.tz}/${j}/${i}`;want.add(k);if(M.tiles.has(k)||M.bad.has(k))return;
+    const el=document.createElementNS('http://www.w3.org/2000/svg','image'),t={z:M.tz,i,j,el,done:false},m=M,mt=M.tiles;
+    el.addEventListener('load',()=>{if(m.tiles!==mt)return;t.done=true;m.ok++;if(m===M)prune()});
+    el.addEventListener('error',()=>{if(m.tiles!==mt)return;m.tiles.delete(k);m.bad.add(k);el.remove();if(m===M){prune();caption()}});
+    el.setAttribute('href',url.replace('{z}',M.tz).replace('{y}',j).replace('{x}',i));M.tiles.set(k,t);g.children[u].append(el)});
   }
   M.want=want;
   for(const t of M.tiles.values()){const q=S/2**t.z,X=(t.i-cx*2**t.z)*q+W/2,Y=(t.j-cy*2**t.z)*q+H/2;t.off=X>W||Y>H||X+q<0||Y+q<0;
@@ -288,7 +301,7 @@ function paint(){
   const edge=(px,py)=>{const dx=px-ox,dy=py-oy,t=Math.min(...[dx>0?(W-24-ox)/dx:dx<0?(24-ox)/dx:9,dy>0?(H-24-oy)/dy:dy<0?(24-oy)/dy:9]);return[ox+dx*t,oy+dy*t]};
   const[rx,ry]=qin?[qx,qy]:edge(qx,qy);
   const bar=[.05,.1,.2,.5,1,2,5,10,20,50,100].filter(k=>k*km1*S<=W*.3).pop()||.05,bl=bar*km1*S;
-  const box=[[rx-16,ry-16,rx+16,ry+16],[0,H-34,bl+32,H],[W-56,0,W,152]];
+  const box=[[rx-16,ry-16,rx+16,ry+16],[0,H-34,bl+32,H],[W-56,0,W,152],[0,0,122,56]];
   const hit=b=>box.reduce((n,c)=>n+Math.max(0,Math.min(b[2],c[2])-Math.max(b[0],c[0]))*Math.max(0,Math.min(b[3],c[3])-Math.max(b[1],c[1])),0)+80*(Math.max(0,4-b[0])+Math.max(0,b[2]-W+4)+Math.max(0,4-b[1])+Math.max(0,b[3]-H+4));
   const best=L=>L.reduce((m,b)=>{const h=hit(b);return h<m[0]?[h,b]:m},[1e9,L[0]])[1];
   let lines='',marks='',texts='';
@@ -298,7 +311,8 @@ function paint(){
     if(!free(bx,by)){const t0=Math.hypot(px-qx,py-qy)<1?-Math.PI/4:Math.atan2(py-qy,px-qx);
       find:for(let q=26;q<170;q+=8)for(const k of[0,.5,-.5,1,-1,1.6,-1.6,2.3,-2.3,3.1])if(free(bx+q*Math.cos(t0+k),by+q*Math.sin(t0+k))){bx+=q*Math.cos(t0+k);by+=q*Math.sin(t0+k);break find}}
     box.push([bx-12,by-12,bx+12,by+12]);
-    if(qin||!out)lines+=`<line x1="${qx}" y1="${qy}" x2="${out?bx:px}" y2="${out?by:py}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+    if(base?.photo&&(qin||!out))lines+=`<line x1="${qx}" y1="${qy}" x2="${out?bx:px}" y2="${out?by:py}" stroke="#000" stroke-opacity=".45" stroke-width="4"/>`;
+    if(qin||!out)lines+=`<line x1="${qx}" y1="${qy}" x2="${out?bx:px}" y2="${out?by:py}" stroke="${base?.photo?'#fff':'var(--ink)'}" stroke-width="${base?.photo?2:1.5}" stroke-dasharray="4 4"/>`;
     if(!out&&Math.hypot(bx-px,by-py)>1)lines+=`<line x1="${px}" y1="${py}" x2="${bx}" y2="${by}" stroke="var(--ink)" stroke-width="1"/><circle cx="${px}" cy="${py}" r="3.5" fill="var(--ink)"/>`;
     const tn=x.p.kind==='town'; // 鄉鎮：綠底方塊；景點：白底綠圈
     marks+=(tn?`<rect x="${bx-12}" y="${by-12}" width="24" height="24" rx="7" fill="var(--main)" stroke="#fff" stroke-width="2"/>`:`<circle cx="${bx}" cy="${by}" r="13" fill="#fff"/><circle cx="${bx}" cy="${by}" r="11" fill="#fff" stroke="var(--main)" stroke-width="2.5"/>`)+`<text x="${bx}" y="${by+4.8}" text-anchor="middle" font-size="13.5" font-weight="700" fill="${tn?'#fff':'var(--main)'}">${i+1}</text>`;
@@ -410,6 +424,7 @@ document.addEventListener('click',e=>{
   if(s.q){$('browse').open=false;search(s.q);scrollTo({top:0})}
   else if(s.a!=null){sel=+s.a;all=false;if($('townBox').hidden)cur.chosen=true;render()}
   else if(b.id==='more'){all=true;render(true)}
+  else if(s.base)setBase(s.base);
   else if('home' in s)unpick();
   else if(s.k)browseTowns(s.k);
   else if(s.c&&D)s.c==='town'?browseTowns():browse(s.c);

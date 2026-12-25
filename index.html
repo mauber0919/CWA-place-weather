@@ -32,13 +32,13 @@ h1{font-size:clamp(45px,17vw,72px);white-space:nowrap;line-height:1.05;font-weig
 #mic svg,#go svg{display:block;width:52%;height:52%}
 #mic{background:none;color:var(--dim)}
 #mic.on,#go{background:var(--blue);color:#fff}
-#say{margin:8px 0 0;min-height:1.55em;font-size:15px}
+#say{margin:6px 0 0;min-height:1.4em;font-size:15px;line-height:1.4}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{background:var(--fill);border-radius:22px;min-height:44px;padding:4px 16px}
 .chips button[aria-pressed=true]{background:var(--blue);color:#fff}
-#recent{margin-top:12px;gap:8px 6px}#recent:empty{display:none}
+#recent{margin-top:6px;gap:8px 6px}#recent:empty{display:none}
 #recent button{position:relative;font-size:13.5px;line-height:1.4;min-height:32px;padding:3px 12px;border-radius:16px}#recent button::after{content:'';position:absolute;inset:-5px -3px}
-body:has(#mapbox[hidden]) #say:empty{min-height:0;margin:0}
+body:has(#mapbox[hidden]) #say:empty{min-height:0}
 #osmc{margin:14px 0 0;font-size:12px}#osmc a{color:inherit}
 .link{background:none;padding:6px 0;min-height:32px;color:var(--blue);font-weight:600}
 .warn small{display:block;margin-top:4px;color:var(--dim);font-size:13px}.warn small a{color:inherit!important;font-weight:400!important}
@@ -61,11 +61,12 @@ h2+p,.note{margin:0 0 10px;color:var(--dim);font-size:15px}
 ol,ul{list-style:none;margin:0;padding:0}
 #towns li,#spots li{border-top:1px solid var(--rule)}
 #towns li:last-child,#spots li:last-child{border-bottom:1px solid var(--rule)}
-a.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:12px 0;min-height:60px;color:inherit;text-decoration:none}
+a.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 0;align-items:center;padding:12px 0;min-height:60px;color:inherit;text-decoration:none}
 a.row strong{grid-column:2;font-size:18px;line-height:1.3;font-weight:600}
 a.row small{font-size:14px;line-height:1.4;color:var(--dim);grid-column:2}
+#towns a.row,#spots a.row{grid-template-columns:40px minmax(0,1fr) auto}
 a.row .n{grid-column:1;grid-row:1/3}
-a.row .d{grid-column:3;grid-row:1/3;text-align:right;font-weight:600;font-size:18px;line-height:1.4;white-space:nowrap}
+a.row .d{padding-left:12px;grid-column:3;grid-row:1/3;text-align:right;font-weight:600;font-size:18px;line-height:1.4;white-space:nowrap}
 a.row .d i{display:block;font-size:15px;font-style:normal;color:var(--blue)}
 a.row:hover strong{text-decoration:underline}
 #towns strong{font-size:22px;font-weight:700}

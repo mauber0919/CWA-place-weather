@@ -49,6 +49,7 @@ body:has(#mapbox[hidden]) #say:empty{min-height:0}
 #base{position:absolute;top:8px;left:8px;display:flex;padding:3px;border-radius:12px;background:#fff;box-shadow:0 1px 5px #0000004d}
 #base button{min-width:50px;height:38px;padding:0 9px;border-radius:9px;background:none;font-size:15px;font-weight:600;touch-action:manipulation}
 #base button[aria-pressed=true]{background:var(--main);color:#fff}
+#attr{position:absolute;right:0;bottom:0;margin:0;padding:1px 9px 2px 8px;border-radius:9px 0 16px 0;background:#ffffffd9;color:#3c3c42;font-size:11px;line-height:1.5;pointer-events:none}
 #zoom{position:absolute;top:8px;right:8px;display:grid;border-radius:12px;overflow:hidden;box-shadow:0 1px 5px #0000004d}
 #zoom button{width:44px;height:44px;padding:0;background:#fff;color:var(--main);display:grid;place-items:center}
 #zoom button+button{border-top:1px solid var(--rule)}
@@ -58,6 +59,7 @@ body:has(#mapbox[hidden]) #say:empty{min-height:0}
 #map.drag a{cursor:grabbing}
 #qp{pointer-events:none;outline:0}#qp:focus-visible circle{stroke:var(--main);stroke-width:3}
 #cap{margin:8px 0 0;font-size:14px}#cap small{display:block;font-size:12px}
+#cap .up{display:flex;align-items:center;gap:5px;margin-bottom:2px;color:var(--main);font-size:clamp(13px,3.9vw,16px);font-weight:600;line-height:1.5}#cap .up svg{flex:none}
 h2{font-size:22px;line-height:1.25;font-weight:700;margin:28px 0 4px}
 h2+p,.note{margin:0 0 10px;color:var(--dim);font-size:15px}
 .note b{color:var(--ink)}
@@ -105,7 +107,7 @@ footer a{color:inherit}
 <div id="recent" class="chips"></div>
 </div></header>
 <main>
-<div id="mapbox" hidden><svg id="map" role="group" aria-label="附近預報點地圖"></svg><div id="base" role="group" aria-label="底圖"><button type="button" data-base="map" aria-pressed="true">地圖</button><button type="button" data-base="photo" aria-pressed="false">影像</button></div><div id="zoom"><button type="button" id="zin" aria-label="放大地圖"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button><button type="button" id="zout" aria-label="縮小地圖"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16"/></svg></button><button type="button" id="zhome" aria-label="回到起始畫面"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/></svg></button></div></div>
+<div id="mapbox" hidden><svg id="map" role="group" aria-label="附近預報點地圖"></svg><div id="base" role="group" aria-label="底圖"><button type="button" data-base="map" aria-pressed="true">地圖</button><button type="button" data-base="photo" aria-pressed="false">影像</button></div><p id="attr" hidden></p><div id="zoom"><button type="button" id="zin" aria-label="放大地圖"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button><button type="button" id="zout" aria-label="縮小地圖"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16"/></svg></button><button type="button" id="zhome" aria-label="回到起始畫面"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/></svg></button></div></div>
 <div class="in">
 <p id="cap" class="note" hidden></p>
 <div id="miss" class="warn" hidden></div>
@@ -120,7 +122,7 @@ footer a{color:inherit}
 </main>
 <footer><div class="in">
 <p>這是個人製作的查詢工具，不是中央氣象署的網站，預報資料以氣象署頁面為準。</p>
-<p><a href="sources.html">全臺灣各鄉鎮市區預報資料</a>：此開放資料依<a href="https://data.gov.tw/license" target="_blank" rel="noopener">政府資料開放授權條款</a>進行公眾釋出。更新時間：每天5:30、11:30、17:30、23:30。</p>
+<p><a href="sources.html">全臺灣各鄉鎮市區預報資料</a>：此開放資料依<a href="https://data.gov.tw/license" target="_blank" rel="noopener">政府資料開放授權條款</a>進行公眾釋出。</p>
 <p>地圖底圖：內政部國土測繪中心，臺灣通用電子地圖(套疊等高線)開放資料版，依政府資料開放授權條款使用；臺灣通用正射影像。</p>
 <p id="sent">其他地名查詢：© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap貢獻者</a>，ODbL授權。</p>
 </div></footer>
@@ -267,7 +269,8 @@ function draw(a,pts,tw,keep){
 }
 function caption(){
   const lost=M.base&&!M.ok&&M.bad.size&&![...M.tiles.values()].some(t=>!t.done);
-  $('cap').innerHTML='點數字或名稱開預報，點地圖可移動查詢點'+(!M.base?'':`<small>${lost?'底圖暫時讀不到，先用鄉鎮界線代替。':'底圖：'+M.base.name}</small>`);
+  $('attr').hidden=!M.base||!!lost;if(M.base)$('attr').textContent=M.base.name;
+  $('cap').innerHTML='<b class="up"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>預報更新：每天5:30、11:30、17:30、23:30</b>點數字或名稱開預報，點地圖可移動查詢點'+(lost?'<small>底圖暫時讀不到，先用鄉鎮界線代替。</small>':'');
 }
 /* 圖磚：只載入看得到的；縮放時先把舊圖磚拉大縮小，停下來再換成合適的一層 */
 function tiles(S){
@@ -301,7 +304,7 @@ function paint(){
   const edge=(px,py)=>{const dx=px-ox,dy=py-oy,t=Math.min(...[dx>0?(W-24-ox)/dx:dx<0?(24-ox)/dx:9,dy>0?(H-24-oy)/dy:dy<0?(24-oy)/dy:9]);return[ox+dx*t,oy+dy*t]};
   const[rx,ry]=qin?[qx,qy]:edge(qx,qy);
   const bar=[.05,.1,.2,.5,1,2,5,10,20,50,100].filter(k=>k*km1*S<=W*.3).pop()||.05,bl=bar*km1*S;
-  const box=[[rx-16,ry-16,rx+16,ry+16],[0,H-34,bl+32,H],[W-56,0,W,152],[0,0,122,56]];
+  const box=[[rx-16,ry-16,rx+16,ry+16],[0,H-34,bl+32,H],[W-56,0,W,152],[0,0,122,56],[W-118,H-20,W,H]];
   const hit=b=>box.reduce((n,c)=>n+Math.max(0,Math.min(b[2],c[2])-Math.max(b[0],c[0]))*Math.max(0,Math.min(b[3],c[3])-Math.max(b[1],c[1])),0)+80*(Math.max(0,4-b[0])+Math.max(0,b[2]-W+4)+Math.max(0,4-b[1])+Math.max(0,b[3]-H+4));
   const best=L=>L.reduce((m,b)=>{const h=hit(b);return h<m[0]?[h,b]:m},[1e9,L[0]])[1];
   let lines='',marks='',texts='';

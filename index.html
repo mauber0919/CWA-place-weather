@@ -33,7 +33,7 @@ h1{font-size:clamp(45px,17vw,72px);white-space:nowrap;line-height:1.05;font-weig
 #mic{background:none;color:var(--dim)}
 #mic.on,#go{background:var(--main);color:#fff}
 #say{margin:6px 0 0;min-height:1.4em;font-size:15px;line-height:1.4}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}#who .chips{margin-top:10px}
 .chips button{background:var(--fill);border-radius:22px;min-height:44px;padding:4px 16px}
 @media(hover:hover){.chips button:hover,.more:hover{background:#dbe7c6}}.chips button:active,.more:active{background:var(--moss)}
 .chips button[aria-pressed=true]{background:var(--main);color:#fff}
@@ -111,7 +111,7 @@ footer a{color:inherit}
 <div class="in">
 <p id="cap" class="note" hidden></p>
 <div id="miss" class="warn" hidden></div>
-<div id="who" hidden><h2 id="whoT"></h2><p></p><div class="chips"></div></div>
+<div id="who" hidden><h2 id="whoT"></h2><div class="chips"></div></div>
 <div id="out"><div id="townBox" hidden><h2>當地/鄰近鄉鎮預報</h2><p id="townNote" hidden></p><ol id="towns"></ol></div>
 <div id="spotBox" hidden><h2 id="spotT">附近景點預報</h2><p id="spotNote"></p><ol id="spots"></ol><button class="more" id="more" hidden></button></div></div>
 <p id="alt" class="warn" hidden>附近有登山預報點。山上的溫度可能和鄉鎮預報差很多，兩個都看一下比較準。</p>
@@ -202,8 +202,7 @@ function render(keep){
   }
   const choose=!f.chosen&&A.length>1&&(f.osm||many>3);
   if(A.length>1){
-    $('who').hidden=false;$('whoT').textContent=choose?`「${f.q}」有${A.length}個地方，要查哪一個?`:'距離從哪裡算';
-    $('who').querySelector('p').textContent=choose?'':f.osm?'不是這個的話，點一下就換。':'同名的地方不只一個，點一下就換。';
+    $('who').hidden=false;$('whoT').textContent=choose?`「${f.q}」有${A.length}個地方，要查哪一個?`:'是哪一個？';
     $('who').querySelector('.chips').innerHTML=A.slice(0,40).map((a,i)=>`<button type="button" data-a="${i}" aria-pressed="${!choose&&i===sel}">${a.kind==='osm'?esc(osmName[i]):esc(label(a))+(a.kind==='place'?'('+Core.CAT[a.cat]+')':'')}</button>`).join('');
   }
   if(choose)return;

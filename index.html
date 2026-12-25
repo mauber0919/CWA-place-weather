@@ -260,7 +260,7 @@ function paint(){
   D.box.forEach((x,i)=>{if(X(x[0])>W||X(x[2])<0||Y(x[1])<0||Y(x[3])>H)return;
     g+=`<path d="${D.B[i].map(r=>'M'+r.map(p=>X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('L')+'Z').join('')}" fill="var(--${tw.includes(i)?'land':'land2'})" stroke="var(--line)" stroke-width="1.2" stroke-linejoin="round"/>`});
   land.innerHTML=g;if(base)tiles(S);
-  const qx=X(a.lon),qy=Y(a.lat),qin=qx>4&&qx<W-4&&qy>4&&qy<H-4,ox=qin?qx:W/2,oy=qin?qy:H/2;
+  const qx=X(a.lon),qy=Y(a.lat),qin=qx>=12&&qx<=W-12&&qy>=12&&qy<=H-12,moved=z>M.home.z+.3,ox=qin?qx:W/2,oy=qin?qy:H/2;
   const edge=(px,py)=>{const dx=px-ox,dy=py-oy,t=Math.min(...[dx>0?(W-24-ox)/dx:dx<0?(24-ox)/dx:9,dy>0?(H-24-oy)/dy:dy<0?(24-oy)/dy:9]);return[ox+dx*t,oy+dy*t]};
   const[rx,ry]=qin?[qx,qy]:edge(qx,qy);
   const bar=[.05,.1,.2,.5,1,2,5,10,20,50,100].filter(k=>k*km1*S<=W*.3).pop()||.05,bl=bar*km1*S;
@@ -277,7 +277,7 @@ function paint(){
     if(qin||!out)lines+=`<line x1="${qx}" y1="${qy}" x2="${out?bx:px}" y2="${out?by:py}" stroke="var(--mag)" stroke-width="1.5" stroke-dasharray="4 4"/>`;
     if(!out&&Math.hypot(bx-px,by-py)>1)lines+=`<line x1="${px}" y1="${py}" x2="${bx}" y2="${by}" stroke="var(--ink)" stroke-width="1"/><circle cx="${px}" cy="${py}" r="3.5" fill="var(--ink)"/>`;
     marks+=(x.p.kind==='town'?`<rect x="${bx-11}" y="${by-11}" width="22" height="22" rx="4" fill="var(--line)" stroke="var(--land)" stroke-width="1.5"/>`:`<circle cx="${bx}" cy="${by}" r="11.5" fill="var(--ink)" stroke="var(--land)" stroke-width="1.5"/>`)+`<text x="${bx}" y="${by+4.5}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--bg)">${i+1}</text>`;
-    return{bx,by,t:(x.p.kind==='town'?x.p.name:pname(x.p)).replace(/^.*國家風景區\((.+)\)$/,'$1'),u:(x.d<.05?'就在這裡':dist(x.d))+(out?'，在圖外':'')}});
+    return{bx,by,t:(x.p.kind==='town'?x.p.name:pname(x.p)).replace(/^.*國家風景區\((.+)\)$/,'$1'),u:(x.d<.05?'就在這裡':dist(x.d))+(out&&!moved?'，在圖外':'')}});
   const put=(bx,by,t,u,r,c)=>{const w=Math.max([...t].length*14,[...u].length*12)+4,h=33;
     const q=best([[bx+r,by-h/2,bx+r+w,by+h/2],[bx-r-w,by-h/2,bx-r,by+h/2],[bx-w/2,by-r-h,bx+w/2,by-r],[bx-w/2,by+r,bx+w/2,by+r+h],[bx+r*.7,by-r-h+8,bx+r*.7+w,by-r+8],[bx-r*.7-w,by+r-8,bx-r*.7,by+r+h-8],[bx+r*.7,by+r-8,bx+r*.7+w,by+r+h-8],[bx-r*.7-w,by-r-h+8,bx-r*.7,by-r+8]]);box.push(q);
     const left=q[2]<=bx,mid=q[0]<bx&&q[2]>bx,tx=mid?(q[0]+q[2])/2:left?q[2]-2:q[0]+2,st=`text-anchor="${mid?'middle':left?'end':'start'}" stroke="var(--land)" stroke-width="4" stroke-linejoin="round" paint-order="stroke"`;
@@ -302,8 +302,10 @@ function paint(){
       if(to.pin)pin(...to.pin,M.z);else{const w=Math.abs(to.z-f.z)<.01?e:(1-2**(-(M.z-f.z)))/(1-2**(-(to.z-f.z)));M.cx=f.cx+(to.cx-f.cx)*w;M.cy=f.cy+(to.cy-f.cy)*w}
       soon(k<1);if(k<1)anim=requestAnimationFrame(step)};step(t0);
   }
+  const mine=()=>{const S=256*2**M.z,x=M.W/2+(mx(M.a.lon)-M.cx)*S,y=M.H/2+(my(M.a.lat)-M.cy)*S;return x>0&&x<M.W&&y>0&&y<M.H?[x+(M.W/2-x)*.5,y+(M.H/2-y)*.5]:null}; // 按鈕縮放時，查詢點往中間靠
   const zoom=(d,px=M.W/2,py=M.H/2)=>glide({z:Math.max(ZMIN,Math.min(M.zmax,M.z+d)),pin:[...world(px,py),px,py]});
-  $('zin').onclick=()=>zoom(1);$('zout').onclick=()=>zoom(-1);$('zhome').onclick=()=>glide(M.home);
+  const btn=d=>{const q=mine();if(!q)return zoom(d);const z=Math.max(ZMIN,Math.min(M.zmax,M.z+d)),S=256*2**z;glide({z,cx:mx(M.a.lon)-(q[0]-M.W/2)/S,cy:my(M.a.lat)-(q[1]-M.H/2)/S})};
+  $('zin').onclick=()=>btn(1);$('zout').onclick=()=>btn(-1);$('zhome').onclick=()=>glide(M.home);
   s.addEventListener('dblclick',e=>{e.preventDefault();zoom(1,...at(e.clientX,e.clientY))});
   s.addEventListener('wheel',e=>{const d=-e.deltaY*(e.deltaMode?.05:e.ctrlKey?.01:.0025);if(!d||(d>0?M.z>=M.zmax:M.z<=ZMIN))return;e.preventDefault();cancelAnimationFrame(anim);const p=at(e.clientX,e.clientY);pin(...world(...p),...p,M.z+Math.max(-.6,Math.min(.6,d)));soon(true)},{passive:false});
   /* 滑鼠拖曳。手機一指留給捲動頁面，兩指才動地圖 */

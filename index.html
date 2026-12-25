@@ -40,7 +40,6 @@ h1{font-size:clamp(45px,17vw,72px);white-space:nowrap;line-height:1.05;font-weig
 #recent{margin-top:6px;gap:8px 6px}#recent:empty{display:none}
 #recent button{position:relative;font-size:13.5px;line-height:1.4;min-height:32px;padding:3px 12px;border-radius:16px}#recent button::after{content:'';position:absolute;inset:-5px -3px}
 body:has(#mapbox[hidden]) #say:empty{min-height:0}
-#osmc{margin:14px 0 0;font-size:12px}#osmc a{color:inherit}
 .link{background:none;padding:6px 0;min-height:32px;color:var(--main);font-weight:600}
 .warn small{display:block;margin-top:4px;color:var(--dim);font-size:13px}.warn small a{color:inherit!important;font-weight:400!important}
 #mapbox{position:relative;width:min(728px,100% - 32px);margin:16px auto 0}
@@ -111,7 +110,6 @@ footer a{color:inherit}
 <div class="in">
 <p id="cap" class="note" hidden></p>
 <div id="miss" class="warn" hidden></div>
-<p id="osmc" class="note" hidden>地點資料© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap貢獻者</a></p>
 <div id="who" hidden><h2 id="whoT"></h2><p></p><div class="chips"></div></div>
 <div id="out"><div id="townBox" hidden><h2>鄉鎮預報</h2><p id="townNote"></p><ol id="towns"></ol></div>
 <div id="spotBox" hidden><h2 id="spotT">附近景點預報</h2><p id="spotNote"></p><ol id="spots"></ol><button class="more" id="more" hidden></button></div></div>
@@ -180,7 +178,7 @@ function search(q){
   if(name&&!f.approx){recent=[name,...recent.filter(x=>x!==name)].slice(0,6);store.set('recent',recent);drawRecent()}
   render();
 }
-function hideOut(){for(const i of['mapbox','cap','osmc','who','townBox','spotBox','alt','miss'])$(i).hidden=true}
+function hideOut(){for(const i of['mapbox','cap','who','townBox','spotBox','alt','miss'])$(i).hidden=true}
 function gmap(q){return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q)}
 const notFound=(f,q)=>f?.osmFail?`現在連不上OpenStreetMap，查不到「${esc(q)}」。`:`找不到「${esc(q)}」。`;
 /* 選項的名稱要分得出來：同鄉鎮同名的加上最近的村里，還是一樣就加座標 */
@@ -198,7 +196,7 @@ function render(keep){
   const f=cur,A=f.anchors,many=new Set(A.flatMap(a=>D.townsOf(a).map(t=>t[0]))).size;
   hideOut();$('say').textContent=f.saved?`記住「${f.saved}」了，下次直接說就找得到。`:'';
   if(f.approx){$('miss').hidden=false;lastMiss=f.q;$('miss').innerHTML=`${notFound(f,f.ask||f.q)}下面是「${esc(f.approx)}」的結果，可能不是同一個地方。也可以<a href="${esc(gmap(f.q))}" target="_blank" rel="noopener">在Google地圖找</a>，複製經緯度貼回上面的框。`}
-  $('osmc').hidden=!f.osm;const osmName=f.osm?osmLabels(A):[];
+  const osmName=f.osm?osmLabels(A):[];
   if(f.picked){
     const a=A[0],o=f.orig,n=o.cur.saved||label(o.cur.anchors[o.sel]);$('miss').hidden=false;
     $('miss').innerHTML=`現在查的是你在地圖上選的位置(${a.lat.toFixed(5)}, ${a.lon.toFixed(5)})，不是「${esc(n)}」。 <button type="button" class="link" data-home>回到${esc(n)}</button>`;

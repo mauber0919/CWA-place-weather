@@ -126,7 +126,7 @@ footer a{color:inherit}
 <p>個人製作，非中央氣象署網站，預報以中央氣象署頁面為準。</p>
 <p><a href="sources.html">資料來源</a>：中央氣象署、國土測繪中心<span id="sent">、© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap貢獻者</a></span></p>
 </div></footer>
-<script src="core.js?v=59"></script>
+<script src="core.js?v=60"></script>
 <script src="osm.js"></script>
 <script>Osm.ready.then(on=>{document.getElementById('sent').hidden=!on})</script>
 <script>try{for(const k of Object.keys(localStorage))if(k==='cwa-key'||k==='cwa-count'||k.startsWith('cwa-f-'))localStorage.removeItem(k)}catch{}</script>
@@ -142,6 +142,8 @@ const dist=d=>d<.05?'就在這裡':d<10?d.toFixed(1)+'公里':Math.round(d)+'公
 const pname=p=>p.route&&/縣$/.test(p.name)?p.route:p.name;
 const label=a=>a.kind==='town'?a.county+a.name:a.kind==='village'?D.T[a.town].county+D.T[a.town].name+a.name:a.kind==='place'?pname(a):a.name;
 const townName=a=>D.townsOf(a).slice(0,1).map(([i])=>D.T[i].county+D.T[i].name)[0];
+/* 查的是某個景點或鄉鎮時，只有它自己寫「就在這裡」；氣象署給了同一個座標的別的地點留空 */
+const where=(a,p,d)=>{const t=dist(d);return t==='就在這裡'&&(a.kind==='place'||a.kind==='town')&&p!==a?'':t};
 const row=(u,t,s,d,n,k)=>`<li><a class="row" href="${esc(u)}" target="_blank" rel="noopener">${n?`<span class="n${k?' t':''}">${n}</span>`:''}<strong>${esc(t)}</strong><small>${esc(s)}</small><span class="d">${k?'':esc(d)}<i>看預報 &gt;</i></span></a></li>`;
 
 function drawRecent(){
@@ -208,7 +210,7 @@ function render(keep){
   const mp=onMap(a),no=p=>mp.findIndex(x=>x.p===p)+1;
   for(const x of mp)if(x.p.kind==='town'&&!tw.has(x.p.i))tw.set(x.p.i,[0,a,1]);
   const own=[...tw].filter(x=>!x[1][2]),sea=own.every(x=>x[1][0]>0);
-  $('towns').innerHTML=[...tw].map(([i,[d,,nb]])=>{const t=D.T[i];return row(t.url,t.name,t.county+(nb||d&&!sea?'，鄰近鄉鎮':''),dist(D.km(a.lat,a.lon,t.lat,t.lon)),no(t),1)}).join('');
+  $('towns').innerHTML=[...tw].map(([i,[d,,nb]])=>{const t=D.T[i];return row(t.url,t.name,t.county+(nb||d&&!sea?'，鄰近鄉鎮':''),where(a,t,D.km(a.lat,a.lon,t.lat,t.lon)),no(t),1)}).join('');
   $('townNote').textContent=sea?'在海上，這是最近的鄉鎮。':'';
   $('townNote').hidden=!$('townNote').textContent;
   $('townBox').hidden=false;
@@ -217,7 +219,7 @@ function render(keep){
   const extra=(f.chosen?[]:[...A.filter(x=>x.kind==='place'),...(f.also||[])]).filter(p=>!seen.has(p)).map(p=>({p,d:D.km(a.lat,a.lon,p.lat,p.lon)})).sort((x,y)=>x.d-y.d);
   let L=D.merge([...n,...extra],x=>x.p,a);if(a.kind==='place')L=[...L.filter(x=>x.p===a),...L.filter(x=>x.p!==a)];
   const show=all?L:L.slice(0,8);
-  $('spots').innerHTML=show.map((x,i)=>row(x.p.url,pname(x.p),[Core.CAT[x.p.cat],x.p.route&&x.p.route!==pname(x.p)?x.p.route:'',D.T[x.p.town].county+D.T[x.p.town].name+(x.p.alt<0?'':'、'+D.T[x.p.alt].name),x.p.doubt?'位置待確認':''].filter(Boolean).join('，'),dist(x.d),no(x.p))).join('');
+  $('spots').innerHTML=show.map((x,i)=>row(x.p.url,pname(x.p),[Core.CAT[x.p.cat],x.p.route&&x.p.route!==pname(x.p)?x.p.route:'',D.T[x.p.town].county+D.T[x.p.town].name+(x.p.alt<0?'':'、'+D.T[x.p.alt].name),x.p.doubt?'位置待確認':''].filter(Boolean).join('，'),where(a,x.p,x.d),no(x.p))).join('');
   $('more').hidden=L.length<=show.length;$('more').textContent=`再看${L.length-show.length}個`;
   $('spotBox').hidden=false;
   const first=f.placeFirst&&a.kind==='place';$('spotT').textContent=first?'景點預報':'附近景點預報';
@@ -244,11 +246,11 @@ function setBase(n){
 let M=null; // 目前的縮圖：a查詢點 pts預報點 tw所在鄉鎮 W,H大小 cx,cy中心 z縮放 home起始畫面 tiles圖磚
 const ZMIN=7;
 /* 可以點的透明層：重畫時沿用同一批元素，手指按著也不會斷 */
-const pinsHTML=pts=>pts.map((x,i)=>`<a href="${esc(x.p.url)}" target="_blank" rel="noopener" draggable="false" aria-label="${esc(`${i+1} ${x.p.kind==='town'?x.p.name:pname(x.p)+'，'+Core.CAT[x.p.cat]}，${dist(x.d)}，開氣象署預報`)}"><rect rx="6"/><rect rx="6"/></a>`).join('');
+const pinsHTML=(pts,a)=>pts.map((x,i)=>`<a href="${esc(x.p.url)}" target="_blank" rel="noopener" draggable="false" aria-label="${esc(`${i+1} ${x.p.kind==='town'?x.p.name:pname(x.p)+'，'+Core.CAT[x.p.cat]}，${where(a,x.p,x.d)||'同一個座標'}，開氣象署預報`)}"><rect rx="6"/><rect rx="6"/></a>`).join('');
 function draw(a,pts,tw,keep){
   const b=$('mapbox'),s=$('map'),base=BASEMAPS[baseName];b.hidden=false;$('area').hidden=!a.r;
-  s.setAttribute('aria-label',`${label(a)}和附近預報點：`+pts.map((x,i)=>`${i+1} ${x.p.kind==='town'?x.p.name:pname(x.p)} ${dist(x.d)}`).join('，'));
-  if(keep&&M){Object.assign(M,{a,pts,tw,live:false});s.querySelector('#pins').innerHTML=pinsHTML(pts);$('cap').hidden=false;caption();paint();return} // 畫面範圍不動，只換點
+  s.setAttribute('aria-label',`${label(a)}和附近預報點：`+pts.map((x,i)=>`${i+1} ${x.p.kind==='town'?x.p.name:pname(x.p)} ${where(a,x.p,x.d)}`.trim()).join('，'));
+  if(keep&&M){Object.assign(M,{a,pts,tw,live:false});s.querySelector('#pins').innerHTML=pinsHTML(pts,a);$('cap').hidden=false;caption();paint();return} // 畫面範圍不動，只換點
   const W=Math.max(320,b.clientWidth),H=Math.round(Math.max(190,Math.min(400,Math.max(300,W*.62),innerHeight*.55)));
   const near=pts.slice(0,3),lim=Math.max(3,near[2].d*3),fit=pts.filter((x,i)=>i<3||x.d<=lim);
   const xs=[a,...fit.map(x=>x.p)].map(p=>mx(p.lon)),ys=[a,...fit.map(x=>x.p)].map(p=>my(p.lat)),km1=1/(40075*Math.cos(a.lat*Math.PI/180));
@@ -256,7 +258,7 @@ function draw(a,pts,tw,keep){
   const home={cx:(Math.max(...xs)+Math.min(...xs))/2,cy:(Math.max(...ys)+Math.min(...ys))/2,z:Math.min(zmax,Math.log2(Math.min((W-150)/sx,(H-110)/sy)/256))};
   M={a,pts,tw,W,H,km1,zmax,home,...home,base,tiles:new Map(),ok:0,bad:new Set(),tz:0,busy:false};
   s.style.colorScheme=base?'light':'';s.setAttribute('viewBox',`0 0 ${W} ${H}`);
-  s.innerHTML='<g class="v" aria-hidden="true"></g>'.repeat(3)+`<rect width="${W}" height="${H}" fill="transparent"/><g id="pins">${pinsHTML(pts)}</g><g id="qp" tabindex="0" role="button" aria-label="查詢位置，按方向鍵移動，停下來就重新找附近的預報"><circle r="22" fill="transparent"/></g>`;$('cap').hidden=false;caption();paint();
+  s.innerHTML='<g class="v" aria-hidden="true"></g>'.repeat(3)+`<rect width="${W}" height="${H}" fill="transparent"/><g id="pins">${pinsHTML(pts,a)}</g><g id="qp" tabindex="0" role="button" aria-label="查詢位置，按方向鍵移動，停下來就重新找附近的預報"><circle r="22" fill="transparent"/></g>`;$('cap').hidden=false;caption();paint();
 }
 function caption(){
   const lost=M.base&&!M.ok&&M.bad.size&&![...M.tiles.values()].some(t=>!t.done);
@@ -314,7 +316,7 @@ function paint(){
     if(!out&&Math.hypot(bx-px,by-py)>1)lines+=`<line x1="${px}" y1="${py}" x2="${bx}" y2="${by}" stroke="var(--ink)" stroke-width="1"/><circle cx="${px}" cy="${py}" r="3.5" fill="var(--ink)"/>`;
     const tn=x.p.kind==='town'; // 鄉鎮：綠底方塊；景點：白底綠圈
     marks+=(tn?`<rect x="${bx-12}" y="${by-12}" width="24" height="24" rx="7" fill="var(--main)" stroke="#fff" stroke-width="2"/>`:`<circle cx="${bx}" cy="${by}" r="13" fill="#fff"/><circle cx="${bx}" cy="${by}" r="11" fill="#fff" stroke="var(--main)" stroke-width="2.5"/>`)+`<text x="${bx}" y="${by+4.8}" text-anchor="middle" font-size="13.5" font-weight="700" fill="${tn?'#fff':'var(--main)'}">${i+1}</text>`;
-    return{bx,by,t:(x.p.kind==='town'?x.p.name:pname(x.p)).replace(/^.*國家風景區\((.+)\)$/,'$1'),u:dist(M.live?D.km(a.lat,a.lon,x.p.lat,x.p.lon):x.d)+(out&&!moved?'，在圖外':'')}});
+    return{bx,by,t:(x.p.kind==='town'?x.p.name:pname(x.p)).replace(/^.*國家風景區\((.+)\)$/,'$1'),u:where(a,x.p,M.live?D.km(a.lat,a.lon,x.p.lat,x.p.lon):x.d)+(out&&!moved?'，在圖外':'')}});
   /* 名稱的位置：先照順序放；有重疊就換順序、再省略「在圖外」試試，取重疊最少的 */
   const spots=({bx,by,r},w,h)=>[[bx+r,by-h/2],[bx-r-w,by-h/2],[bx-w/2,by-r-h],[bx-w/2,by+r],[bx+r*.7,by-r-h+8],[bx-r*.7-w,by+r-8],[bx+r*.7,by+r-8],[bx-r*.7-w,by-r-h+8],
     ...[14,-14,24,-24].flatMap(v=>[[bx+r,by-h/2+v],[bx-r-w,by-h/2+v]]),...[.25,-.25,.42,-.42].flatMap(v=>[[bx-w/2+v*w,by-r-h],[bx-w/2+v*w,by+r]])].map(([x,y])=>[x,y,x+w,y+h]);
@@ -533,7 +535,7 @@ function locate(ask){
 }
 $('here').hidden=!navigator.geolocation;$('here').onclick=()=>{$('q').blur();locate(true);scrollTo({top:0})};
 /* 每次改版就換這個數字和上面core.js的數字，舊的快取才不會和新網頁混用 */
-const get=f=>fetch(f+'?v=59').then(r=>{if(!r.ok)throw 0;return r.json()});
+const get=f=>fetch(f+'?v=60').then(r=>{if(!r.ok)throw 0;return r.json()});
 Promise.all([...['towns','places','villages','bounds'].map(n=>get(n+'.json')),[],get('sites.json').catch(()=>[]),get('sites.lock.json').catch(()=>null),get('areas.json').catch(()=>[])]).then(async x=>{
   D=Core.build(...x);D.addAreas(x[7]);await useLock(x[6]);drawCats();
   const go=d=>{const q=pending||d?.q;if(q)search(q);else locate()};

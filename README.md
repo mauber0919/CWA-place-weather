@@ -22,6 +22,7 @@
 - 內政部國土測繪中心，村里界圖，2021年版。
 - 以上開放資料依[政府資料開放授權條款](https://data.gov.tw/license)進行公眾釋出。
 - 內政部國土測繪中心，臺灣通用電子地圖(套疊等高線)、臺灣通用正射影像(最新)和臺灣通用電子地圖透明圖層，由國土測繪圖資服務雲的免申請圖磚服務直接載入，不在這裡存檔。
+- 大規模崩塌警戒：提供機關/農業部，土石流及大規模崩塌警戒資料(data.gov.tw/dataset/148402)，在瀏覽器直接載入。
 - 經濟部地質調查及礦業管理中心，五萬分之一全島無接縫地質圖，由山崩雲的圖磚服務直接載入，不在這裡存檔。
 - 表裡沒有的地名：© [OpenStreetMap貢獻者](https://www.openstreetmap.org/copyright)，ODbL授權。
 - 界線檔由[taiwan-atlas](https://www.npmjs.com/package/taiwan-atlas)簡化而來，授權見THIRD-PARTY.txt。

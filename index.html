@@ -38,8 +38,8 @@ h1{font-size:clamp(36px,11.2vw,48px);white-space:nowrap;line-height:1.05;font-we
 .chips button{background:var(--fill);border-radius:22px;min-height:44px;padding:4px 16px}
 @media(hover:hover){.chips button:hover,.more:hover{background:#dbe7c6}}.chips button:active,.more:active{background:var(--moss)}
 .chips button[aria-pressed=true]{background:var(--main);color:#fff}
-#recent{margin-top:6px;gap:8px 6px}#recent:empty{display:none}
-#recent button{position:relative;font-size:13.5px;line-height:1.4;min-height:32px;padding:3px 12px;border-radius:16px}#recent button::after{content:'';position:absolute;inset:-5px -3px}
+#recent{margin-top:6px;padding:5px 0;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#recent::-webkit-scrollbar{display:none}#recent:empty{display:none}
+#recent button{position:relative;flex:none;white-space:nowrap;font-size:13.5px;line-height:1.4;min-height:32px;padding:3px 12px;border-radius:16px}#recent button::after{content:'';position:absolute;inset:-5px -3px}
 body:has(#mapbox[hidden]) #say:empty{min-height:0}
 .warn small{display:block;margin-top:4px;color:var(--dim);font-size:13px}.warn small a{color:inherit!important;font-weight:400!important}
 #mapbox{position:relative;width:min(728px,100% - 32px);margin:16px auto 0}
@@ -58,6 +58,7 @@ body:has(#mapbox[hidden]) #say:empty{min-height:0}
 #map .v{pointer-events:none}#map a{cursor:pointer;outline:0;-webkit-user-drag:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}#map a rect{fill:transparent}#map a:focus-visible rect{stroke:var(--main);stroke-width:3}#map a:active rect{fill:var(--main);fill-opacity:.18}
 #map.drag a{cursor:grabbing}
 #qp{pointer-events:none;outline:0}#qp:focus-visible circle{stroke:var(--main);stroke-width:3}
+#warn{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:15px;line-height:1.4}#warn[hidden]{display:none}#warn b{flex:none;padding:3px 10px;border-radius:8px;font-weight:600}#warn .w1{background:#ffd54a;color:#3a2a00}#warn .w2{background:#d62014;color:#fff}
 #cap{margin:8px 0 0;font-size:14px}#cap small{display:block;font-size:12px}
 #cap .up{display:flex;align-items:center;gap:5px;margin-bottom:2px;color:var(--main);font-size:clamp(13px,3.9vw,16px);font-weight:600;line-height:1.5}#cap .up svg{flex:none}
 h2{font-size:22px;line-height:1.25;font-weight:700;margin:28px 0 4px}
@@ -110,14 +111,14 @@ footer a{color:inherit}
 <div id="recent" class="chips"></div>
 </div></header>
 <main>
-<div id="mapbox" hidden><svg id="map" role="group" aria-label="附近預報點地圖"></svg><div id="base" role="group" aria-label="底圖"><button type="button" data-base="map" aria-pressed="true">地圖</button><button type="button" data-base="photo" aria-pressed="false">影像</button><button type="button" data-base="geo" aria-pressed="false">地質圖</button></div><button type="button" id="area" aria-label="放大到潛勢區範圍" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="#e6007e33" stroke="#e6007e" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l8-6 9 5-2 11-11 1z"/></svg>範圍</button><p id="attr" hidden></p><div id="zoom"><button type="button" id="zin" aria-label="放大地圖"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button><button type="button" id="zout" aria-label="縮小地圖"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16"/></svg></button><button type="button" id="zhome" aria-label="回到起始畫面"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/></svg></button></div></div>
+<div class="in"><div id="miss" class="warn" hidden></div></div>
+<div id="mapbox" hidden><svg id="map" role="group" aria-label="附近預報點地圖"></svg><div id="base" role="group" aria-label="底圖"><button type="button" data-base="map" aria-pressed="true">地圖</button><button type="button" data-base="photo" aria-pressed="false">影像</button><button type="button" data-base="geo" aria-pressed="false">地質圖</button></div><button type="button" id="area" aria-label="放大到潛勢區範圍" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e6007e" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l8-6 9 5-2 11-11 1z"/></svg>範圍</button><p id="attr" hidden></p><div id="zoom"><button type="button" id="zin" aria-label="放大地圖"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button><button type="button" id="zout" aria-label="縮小地圖"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16"/></svg></button><button type="button" id="zhome" aria-label="回到起始畫面"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/></svg></button></div></div>
 <div class="in">
+<p id="warn" hidden></p>
 <p id="cap" class="note" hidden></p>
-<div id="miss" class="warn" hidden></div>
 <div id="who" hidden><h2 id="whoT"></h2><div class="chips"></div></div>
 <div id="out"><div id="townBox" hidden><h2>當地/鄰近鄉鎮預報</h2><p id="townNote" hidden></p><ol id="towns"></ol></div>
 <div id="spotBox" hidden><h2 id="spotT">附近景點預報</h2><ol id="spots"></ol><button class="more" id="more" hidden></button></div></div>
-<p id="alt" class="warn" hidden>山上可能冷很多，也看一下登山預報。</p>
 <details id="browse"><summary><h2>鄉鎮和景點清單</h2><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
 <div id="cats"></div><div id="list"></div></details>
 </div>
@@ -126,15 +127,15 @@ footer a{color:inherit}
 <p>個人製作，非中央氣象署網站，預報以中央氣象署頁面為準。</p>
 <p><a href="sources.html">資料來源</a><span id="sent">、© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></span></p>
 </div></footer>
-<script src="core.js?v=69"></script>
-<script src="osm.js"></script>
+<script src="core.js?v=70"></script>
+<script src="osm.js?v=70"></script>
 <script>Osm.ready.then(on=>{document.getElementById('sent').hidden=!on})</script>
 <script>try{for(const k of Object.keys(localStorage))if(k==='cwa-key'||k==='cwa-count'||k.startsWith('cwa-f-'))localStorage.removeItem(k)}catch{}</script>
 <!-- 底圖：內政部國土測繪中心，臺灣通用電子地圖(套疊等高線，EMAP5)、臺灣通用正射影像(PHOTO2)(上面疊臺灣通用電子地圖透明圖層)；經濟部地質調查及礦業管理中心，五萬分之一全島無接縫地質圖 -->
 <script>{const u=n=>`https://wmts.nlsc.gov.tw/wmts/${n}/default/GoogleMapsCompatible/{z}/{y}/{x}`;
-window.BASEMAPS={map:{urls:[u('EMAP5')],max:19,name:'臺灣通用電子地圖'},photo:{urls:[u('PHOTO2'),u('EMAP2')],max:19,name:'臺灣通用正射影像',photo:true,bare:true},
+window.BASEMAPS={map:{urls:[u('EMAP5')],max:19,name:'臺灣通用電子地圖'},photo:{urls:[u('PHOTO2'),u('EMAP2')],max:19,name:'臺灣通用正射影像',part:'影像',photo:true,bare:true},
 /* 地質圖最大18級，沒有澎湖、金門、馬祖；上面一樣疊路名和地名 */
-geo:{urls:['https://landslide.geologycloud.tw/jlwmts/jetlink/gm50000/GoogleMapsCompatible/{z}/{x}/{y}.png',u('EMAP2')],max:18,name:'五萬分之一地質圖(地礦中心)',bare:true}}}</script>
+geo:{urls:['https://landslide.geologycloud.tw/jlwmts/jetlink/gm50000/GoogleMapsCompatible/{z}/{x}/{y}.png',u('EMAP2')],max:18,name:'五萬分之一地質圖(地礦中心)',part:'地質圖',bare:true}}}</script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -150,6 +151,9 @@ const townName=a=>D.townsOf(a).slice(0,1).map(([i])=>D.T[i].county+D.T[i].name)[
 const where=(a,p,d)=>{const t=dist(d);return t==='就在這裡'&&(a.kind==='place'||a.kind==='town')&&p!==a?'':t};
 const row=(u,t,s,d,n,k)=>`<li><a class="row" href="${esc(u)}" target="_blank" rel="noopener">${n?`<span class="n${k?' t':''}">${n}</span>`:''}<strong>${esc(t)}</strong><small>${esc(s)}</small><span class="d">${k?'':esc(d)}<i>看預報 &gt;</i></span></a></li>`;
 
+/* 最近查詢：潛勢區一律存成「桃源區D364」，同一處才不會出現兩次 */
+const one=(q,A)=>A.length===1&&A[0].kind==='site'?A[0].name.split('-').slice(1).join(''):q;
+const keepQ=q=>{const k=Core.norm(q);recent=[q,...recent.filter(x=>Core.norm(x)!==k)].slice(0,6);store.set('recent',recent);drawRecent()};
 function drawRecent(){
   $('recent').innerHTML=recent.slice(0,6).map(x=>`<button type="button" data-q="${esc(x)}">${esc(x)}</button>`).join('');
 }
@@ -160,14 +164,14 @@ function askName(q){
 }
 let turn=0;
 async function osmSearch(f,q){
-  const me=++turn,name=askName(q);cur=null;hideOut();$('say').textContent=`正在OpenStreetMap找「${name}」。`;
+  const me=++turn,name=askName(q);cur=null;hideOut();$('say').textContent='查詢中';
   let L=null;try{L=await Osm.find(name)}catch(e){if(me===turn&&e.message==='net')f.osmFail=true}
   if(me!==turn)return;
   /* 名稱沒有共同字的結果不採用；同一個字算一次，台和臺算一樣 */
   const want=new Set(Core.norm(name));L=L?.filter(o=>[...new Set(Core.norm(o.name))].filter(c=>want.has(c)&&!/[\s縣市鄉鎮區村里路]/.test(c)).length>=Math.min(2,want.size));
   if(L?.length){
     cur={q:name,osm:true,anchors:L.map(o=>({kind:'osm',...o}))};sel=0;all=false;lastMiss='';
-    recent=[name,...recent.filter(x=>x!==name)].slice(0,6);store.set('recent',recent);drawRecent();render();return;
+    keepQ(name);render();return;
   }
   f.osmNone=!!L;f.ask=name;if(f.anchors.length){cur=f;sel=0;all=false;render()}else miss(f.q,f);
 }
@@ -184,12 +188,12 @@ function search(q,keep){
   f.anchors=D.merge(f.anchors,x=>x);
   cur=f;sel=0;all=false;lastMiss='';
   const name=f.anchors[0].kind==='point'?'':f.q;
-  if(name&&!f.approx){recent=[name,...recent.filter(x=>x!==name)].slice(0,6);store.set('recent',recent);drawRecent()}
+  if(name&&!f.approx)keepQ(one(name,f.anchors));
   render();
 }
-function hideOut(){for(const i of['mapbox','cap','who','townBox','spotBox','alt','miss'])$(i).hidden=true}
+function hideOut(){for(const i of['mapbox','cap','who','townBox','spotBox','warn','miss'])$(i).hidden=true}
 function gmap(q){return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q)}
-const notFound=(f,q)=>f?.osmFail?`現在連不上OpenStreetMap，查不到「${esc(q)}」。`:`找不到「${esc(q)}」。`;
+const notFound=(f,q)=>f?.osmFail?`連線失敗，查不到「${esc(q)}」。`:`找不到「${esc(q)}」。`;
 /* 選項的名稱要分得出來：同鄉鎮同名的加上最近的村里，還是一樣就加座標 */
 function osmLabels(A){
   const twice=L=>L.map(x=>L.filter(y=>y===x).length>1);
@@ -208,7 +212,7 @@ function render(keep){
   const osmName=f.osm?osmLabels(A):[];
   const choose=!f.chosen&&A.length>1&&(f.osm||many>3);
   if(A.length>1){
-    $('who').hidden=false;$('whoT').textContent=choose?`「${f.q}」有${A.length}個地方，要查哪一個？`:'是哪一個？';
+    $('who').hidden=false;$('whoT').textContent=choose?`「${f.q}」有${A.length}個，查哪個？`:'是哪一個？';
     $('who').querySelector('.chips').innerHTML=A.slice(0,40).map((a,i)=>`<button type="button" data-a="${i}" aria-pressed="${!choose&&i===sel}">${a.kind==='osm'?esc(osmName[i]):esc(label(a))+(a.kind==='place'?'('+Core.CAT[a.cat]+')':'')}</button>`).join('');
   }
   if(choose)return;
@@ -224,7 +228,7 @@ function render(keep){
   $('townBox').hidden=false;
   let n=D.nearest(a);n=[...n,...mp.filter(x=>x.p.kind==='place'&&!n.some(y=>y.p===x.p))].sort((x,y)=>x.d-y.d);
   let L=D.merge(n,x=>x.p,a);if(a.kind==='place')L=[...L.filter(x=>x.p===a),...L.filter(x=>x.p!==a)];
-  const show=all?L:L.slice(0,8);
+  const show=all?L:L.filter(x=>no(x.p)); // 先列地圖上有編號的
   $('spots').innerHTML=show.map((x,i)=>row(x.p.url,pname(x.p),[Core.CAT[x.p.cat],x.p.route&&x.p.route!==pname(x.p)?x.p.route:'',D.T[x.p.town].county+D.T[x.p.town].name+(x.p.alt<0?'':'、'+D.T[x.p.alt].name),x.p.doubt?'位置待確認':''].filter(Boolean).join('，'),where(a,x.p,x.d),no(x.p))).join('');
   $('more').hidden=L.length<=show.length;$('more').textContent=`再看${L.length-show.length}個`;
   $('spotBox').hidden=false;
@@ -232,7 +236,6 @@ function render(keep){
   /* 座標、地名和潛勢區：最近的景點在一格QPF網格(約2.5公里)內，又比鄉鎮近，就排前面 */
   const close=!/^(town|village|place)$/.test(a.kind)&&n[0]?.d<=Core.CELL&&[...tw.keys()].every(i=>D.km(a.lat,a.lon,D.T[i].lat,D.T[i].lon)>n[0].d);
   $('out').prepend(first||close?$('spotBox'):$('townBox'));
-  $('alt').hidden=!n.some(x=>x.p.cat==='Mountain'&&x.d<=5);
   draw(a,mp,own.map(x=>x[0]),keep);
 }
 /* 縮圖：查詢點、最近3個預報點(鄉鎮和景點一起算)、最近的鄉鎮、所在鄉鎮的預報點 */
@@ -249,14 +252,26 @@ const markBase=()=>document.querySelectorAll('#base button').forEach(b=>b.setAtt
 function setBase(n){
   if(n===baseName)return;baseName=n;try{localStorage.setItem('base',n)}catch{}markBase();if(!M)return;
   for(const t of M.tiles.values())t.el.remove();
-  Object.assign(M,{base:BASEMAPS[n],zmax:BASEMAPS[n].max+.6,tiles:new Map(),ok:0,bad:new Set(),tz:0,busy:false});M.z=Math.min(M.z,M.zmax);M.home={...M.home,z:Math.min(M.home.z,M.zmax)};caption();paint();
+  Object.assign(M,{base:BASEMAPS[n],zmax:BASEMAPS[n].max+.6,tiles:new Map(),ok:0,top:0,bad:new Set(),tz:0,busy:false});M.z=Math.min(M.z,M.zmax);M.home={...M.home,z:Math.min(M.home.z,M.zmax)};caption();paint();
 }
 let M=null; // 目前的縮圖：a查詢點 pts預報點 tw所在鄉鎮 W,H大小 cx,cy中心 z縮放 home起始畫面 tiles圖磚
 const ZMIN=7;
 /* 可以點的透明層：重畫時沿用同一批元素，手指按著也不會斷 */
 const pinsHTML=(pts,a)=>pts.map((x,i)=>`<a href="${esc(x.p.url)}" target="_blank" rel="noopener" draggable="false" aria-label="${esc(`${i+1} ${x.p.kind==='town'?x.p.name:pname(x.p)+'，'+Core.CAT[x.p.cat]}，${where(a,x.p,x.d)||'同一個座標'}，開氣象署預報`)}"><rect rx="6"/><rect rx="6"/></a>`).join('');
+/* 大規模崩塌警戒：一打開讀一次，之後每10分鐘再讀；讀不到時，查潛勢區會說 */
+let alerts=null,alertAt=0,alertBad=false;
+async function loadAlerts(){
+  if(!D||Date.now()-alertAt<6e5)return;alertAt=Date.now();const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
+  try{const L=await fetch('https://data.moa.gov.tw/Service/OpenData/TransService.aspx?UnitId=ofvJwoWC5wum&IsTransData=1',{signal:c.signal,cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()});if(!Array.isArray(L)||!L.length||!('AlertLevel'in L[0]))throw 0;alerts=L;alertBad=false}catch{alerts=null;alertBad=true}
+  clearTimeout(t);D.setAlerts(alerts||[]);if(M&&!$('mapbox').hidden){drawWarn(M.a);paint()}
+}
+setInterval(()=>{if(!document.hidden)loadAlerts()},6e4);document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadAlerts()});
+function drawWarn(a){
+  const r=a.r,w=r?.w;$('warn').hidden=!w&&!(r&&alertBad);
+  $('warn').innerHTML=w?`<b class="w${w.w}">${w.w>1?'紅':'黃'}色警戒</b>大規模崩塌${w.at?`，${esc(w.at)}更新`:''}`:r&&alertBad?'崩塌警戒讀不到':'';
+}
 function draw(a,pts,tw,keep){
-  const b=$('mapbox'),s=$('map'),base=BASEMAPS[baseName];b.hidden=false;$('area').hidden=!a.r;
+  const b=$('mapbox'),s=$('map'),base=BASEMAPS[baseName];b.hidden=false;drawWarn(a);$('area').hidden=!a.r;
   s.setAttribute('aria-label',`${label(a)}${a.r&&a.kind!=='site'?`，在${a.r.name}${a.r.code?`(${a.r.code})`:''}範圍內，`:''}和附近預報點：`+pts.map((x,i)=>`${i+1} ${x.p.kind==='town'?x.p.name:pname(x.p)} ${where(a,x.p,x.d)}`.trim()).join('，'));
   if(keep&&M){Object.assign(M,{a,pts,tw,live:false});s.querySelector('#pins').innerHTML=pinsHTML(pts,a);$('cap').hidden=false;caption();paint();return} // 畫面範圍不動，只換點
   const W=Math.max(320,b.clientWidth),H=Math.round(Math.max(190,Math.min(400,Math.max(300,W*.62),innerHeight*.55)));
@@ -264,14 +279,15 @@ function draw(a,pts,tw,keep){
   const xs=[a,...fit.map(x=>x.p)].map(p=>mx(p.lon)),ys=[a,...fit.map(x=>x.p)].map(p=>my(p.lat)),km1=1/(40075*Math.cos(a.lat*Math.PI/180));
   const sx=Math.max(1.2*km1,Math.max(...xs)-Math.min(...xs)),sy=Math.max(.8*km1,Math.max(...ys)-Math.min(...ys)),zmax=(base?.max||15)+.6;
   const home={cx:(Math.max(...xs)+Math.min(...xs))/2,cy:(Math.max(...ys)+Math.min(...ys))/2,z:Math.min(zmax,Math.log2(Math.min((W-150)/sx,(H-110)/sy)/256))};
-  M={a,pts,tw,W,H,km1,zmax,home,...home,base,tiles:new Map(),ok:0,bad:new Set(),tz:0,busy:false};
+  M={a,pts,tw,W,H,km1,zmax,home,...home,base,tiles:new Map(),ok:0,top:0,bad:new Set(),tz:0,busy:false};
   s.style.colorScheme=base?'light':'';s.setAttribute('viewBox',`0 0 ${W} ${H}`);
   s.innerHTML='<g class="v" aria-hidden="true"></g>'.repeat(3)+`<rect width="${W}" height="${H}" fill="transparent"/><g id="pins">${pinsHTML(pts,a)}</g><g id="qp" tabindex="0" role="button" aria-label="查詢位置，按方向鍵移動，停下來就重新找附近的預報"><circle r="22" fill="transparent"/></g>`;$('cap').hidden=false;caption();paint();
 }
 function caption(){
   const lost=M.base&&!M.ok&&M.bad.size&&![...M.tiles.values()].some(t=>!t.done);
+  const part=!lost&&M.base?.part&&!M.top&&[...M.bad].some(k=>k[0]==='0')&&![...M.tiles].some(([k,t])=>k[0]==='0'&&!t.done); // 只有路名那一層讀到
   $('attr').hidden=!M.base||!!lost;if(M.base)$('attr').textContent=M.base.name;
-  $('cap').innerHTML='<b class="up"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>每天5:30、11:30、17:30、23:30更新</b>點數字看預報，點地圖換位置'+(lost?'<small>底圖暫時讀不到，先用鄉鎮界線代替。</small>':'');
+  $('cap').innerHTML='<b class="up"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>每天5:30、11:30、17:30、23:30更新</b>點數字看預報，點地圖換位置'+(lost?'<small>底圖讀不到</small>':part?`<small>${M.base.part}讀不到</small>`:'');
 }
 /* 圖磚：只載入看得到的；縮放時先把舊圖磚拉大縮小，停下來再換成合適的一層 */
 function tiles(S){
@@ -282,7 +298,7 @@ function tiles(S){
   for(let i=Math.floor(x0);i<x0+W/p;i++)for(let j=Math.floor(y0);j<y0+H/p;j++){
     if(i<0||j<0||i>=n||j>=n)continue;base.urls.forEach((url,u)=>{const k=`${u}/${M.tz}/${j}/${i}`;want.add(k);if(M.tiles.has(k)||M.bad.has(k))return;
     const el=document.createElementNS('http://www.w3.org/2000/svg','image'),t={z:M.tz,i,j,el,done:false},m=M,mt=M.tiles;
-    el.addEventListener('load',()=>{if(m.tiles!==mt)return;t.done=true;m.ok++;if(m===M)prune()});
+    el.addEventListener('load',()=>{if(m.tiles!==mt)return;t.done=true;m.ok++;const first=!u&&!m.top++;if(m===M){prune();if(first)caption()}});
     el.addEventListener('error',()=>{if(m.tiles!==mt)return;m.tiles.delete(k);m.bad.add(k);el.remove();if(m===M){prune();caption()}});
     el.setAttribute('href',url.replace('{z}',M.tz).replace('{y}',j).replace('{x}',i));M.tiles.set(k,t);g.children[u].append(el)});
   }
@@ -308,13 +324,13 @@ function paint(){
   const box=[[rx-16,ry-16,rx+16,ry+16],[0,H-34,bl+32,H],[W-56,0,W,152],[0,0,166,56],[W-118,H-20,W,H]];if(a.r)box.push([0,56,96,108]);
   const hit=b=>box.reduce((n,c)=>n+Math.max(0,Math.min(b[2],c[2])-Math.max(b[0],c[0]))*Math.max(0,Math.min(b[3],c[3])-Math.max(b[1],c[1])),0)+80*(Math.max(0,4-b[0])+Math.max(0,b[2]-W+4)+Math.max(0,4-b[1])+Math.max(0,b[3]-H+4));
   const best=L=>L.reduce((m,b)=>{const h=hit(b);return h<m[0]?[h,b]:m},[1e9,L[0]])[1];
-  /* 大規模崩塌潛勢區的範圍，畫在線和標記下面；查的那一處線比較粗 */
-  let areas='';for(const r of[...D.A.filter(r=>r!==a.r),a.r]){if(!r||X(r.box[0])>W||X(r.box[2])<0||Y(r.box[3])>H||Y(r.box[1])<0)continue;
-    const w=r===a.r?3.4:X(r.box[2])-X(r.box[0])<20?1.6:2.4,d=r.g.map(o=>'M'+o.map(p=>X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('L')+'Z').join('');
-    areas+=`<path d="${d}" ${base?.bare?'fill="none"':'fill="#e6007e" fill-opacity=".2"'} stroke="#fff" stroke-width="${w+2.6}" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#e6007e" stroke-width="${w}" stroke-linejoin="round"/>`}
+  /* 大規模崩塌潛勢區的範圍，畫在線和標記下面；查的那一處線比較粗。平時只畫外框，發布警戒時變黃或變紅 */
+  let areas='';for(const r of[...D.A.filter(r=>r!==a.r).sort((x,y)=>(x.w?.w||0)-(y.w?.w||0)),a.r]){if(!r||X(r.box[0])>W||X(r.box[2])<0||Y(r.box[3])>H||Y(r.box[1])<0)continue;
+    const co=['#e6007e','#f2a400','#d62014'][r.w?.w||0],w=r===a.r?3.4:X(r.box[2])-X(r.box[0])<20?1.6:2.4,d=r.g.map(o=>'M'+o.map(p=>X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('L')+'Z').join('');
+    areas+=`<path d="${d}" ${r.w&&!base?.bare?`fill="${co}" fill-opacity=".42"`:'fill="none"'} stroke="#fff" stroke-width="${w+2.6}" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${co}" stroke-width="${w}" stroke-linejoin="round"/>`}
   let lines='',marks='',texts='';
   const N=pts.map((x,i)=>{
-    const px=X(x.p.lon),py=Y(x.p.lat),out=px<12||px>W-12||py<12||py>H-12;let bx=px,by=py;if(out)[bx,by]=edge(px,py);
+    const px=X(x.p.lon),py=Y(x.p.lat),out=px<12||px>W-12||py<12||py>H-12;let bx=px,by=py;if(out&&M.tight)return{skip:true};if(out)[bx,by]=edge(px,py);
     const free=(u,v)=>box.every(c=>u+12<c[0]||u-12>c[2]||v+12<c[1]||v-12>c[3])&&u>14&&u<W-14&&v>14&&v<H-14;
     if(!free(bx,by)){const t0=Math.hypot(px-qx,py-qy)<1?-Math.PI/4:Math.atan2(py-qy,px-qx);
       find:for(let q=26;q<170;q+=8)for(const k of[0,.5,-.5,1,-1,1.6,-1.6,2.3,-2.3,3.1])if(free(bx+q*Math.cos(t0+k),by+q*Math.sin(t0+k))){bx+=q*Math.cos(t0+k);by+=q*Math.sin(t0+k);break find}}
@@ -330,8 +346,8 @@ function paint(){
     ...[14,-14,24,-24].flatMap(v=>[[bx+r,by-h/2+v],[bx-r-w,by-h/2+v]]),...[.25,-.25,.42,-.42].flatMap(v=>[[bx-w/2+v*w,by-r-h],[bx-w/2+v*w,by+r]])].map(([x,y])=>[x,y,x+w,y+h]);
   const base0=box.length,wide=(t,u)=>Math.max([...t].length*14,[...u].reduce((n,c)=>n+(c>'\u2e80'?13:7.8),0))+4;
   const place=(L,cut)=>{box.length=base0;let sum=0;const at=new Map();for(const l of L){const u=cut?l.u.replace('，在圖外',''):l.u,q=best(spots(l,wide(l.t,u),33));sum+=hit(q);box.push(q);at.set(l,[q,u])}return{sum,at}};
-  const me={bx:rx,by:ry,r:17,c:'--ink',t:a.r&&a.kind!=='site'?a.r.name:a.kind==='point'&&!a.picked&&!a.here?'這個座標':a.kind==='place'?brief(label(a)):label(a),u:(a.r&&a.kind!=='site'?[a.r.code,a.here?'目前位置':''].filter(Boolean).join('，')||'查詢位置':a.picked?`${a.lat.toFixed(4)}, ${a.lon.toFixed(4)}`:a.here?'':a.code||'查詢位置')+(qin?'':a.here?'在圖外':'，在圖外')};
-  const Q=[me,...N.map(m=>Object.assign(m,{r:15,c:'--main'}))];let got=place(Q);
+  const me={bx:rx,by:ry,r:17,c:'--ink',t:a.r&&a.kind!=='site'?a.r.name:a.kind==='point'&&!a.picked&&!a.here?'這個座標':a.kind==='place'?brief(label(a)):label(a),u:(a.r&&a.kind!=='site'?[a.r.code,a.here?'目前位置':''].filter(Boolean).join('，'):a.picked?`${a.lat.toFixed(4)}, ${a.lon.toFixed(4)}`:a.here?'':a.code||'')};if(!qin)me.u+=(me.u?'，':'')+'在圖外';
+  const V=N.filter(m=>!m.skip),Q=[me,...V.map(m=>Object.assign(m,{r:15,c:'--main'}))];let got=place(Q);
   if(got.sum>20){const seen=[];const perm=(L,k)=>{if(k===L.length){seen.push([...L]);return}for(let i=k;i<L.length&&seen.length<120;i++){[L[k],L[i]]=[L[i],L[k]];perm(L,k+1);[L[k],L[i]]=[L[i],L[k]]}};perm([...Q],0);
     for(const cut of[false,true])if(got.sum>20)for(const L of seen){const g=place(L,cut);if(g.sum<got.sum-1){got=g;if(g.sum<=20)break}}}
   box.length=base0;
@@ -350,7 +366,7 @@ function paint(){
   for(const{b,L}of labs)if(b)L.forEach((t,i)=>{texts+=`<text x="${(b[0]+b[2])/2}" y="${b[1]+14+i*15}" text-anchor="middle" font-size="13" font-weight="700" fill="#b3005f" stroke="#fff" stroke-width="4.5" stroke-linejoin="round" paint-order="stroke">${esc(t)}</text>`});
   /* 可以點的範圍：數字約44x44，旁邊有別的點時縮小；名稱整塊都能點 */
   const gap=(m,b)=>Math.max(b[0]-m.bx,m.bx-b[2],b[1]-m.by,m.by-b[3],0);
-  N.forEach((m,i)=>{const h=Math.max(12,Math.min(22,gap(m,[rx-14,ry-14,rx+14,ry+14]),...N.filter(o=>o!==m).flatMap(o=>[Math.max(Math.abs(o.bx-m.bx),Math.abs(o.by-m.by))/2,gap(m,o.q)])));
+  N.forEach((m,i)=>{pins.children[i].style.display=m.skip?'none':'';if(m.skip)return;const h=Math.max(12,Math.min(22,gap(m,[rx-14,ry-14,rx+14,ry+14]),...V.filter(o=>o!==m).flatMap(o=>[Math.max(Math.abs(o.bx-m.bx),Math.abs(o.by-m.by))/2,gap(m,o.q)])));
     const[u,v]=pins.children[i].children;for(const[el,b]of[[u,m.q],[v,[m.bx-h,m.by-h,m.bx+h,m.by+h]]])for(const[k,n]of[['x',b[0]],['y',b[1]],['width',b[2]-b[0]],['height',b[3]-b[1]]])el.setAttribute(k,n.toFixed(1))});
   over.innerHTML=areas+lines+marks+`<circle cx="${rx}" cy="${ry}" r="14.5" fill="var(--ink)" stroke="#fff" stroke-width="3"/><circle cx="${rx}" cy="${ry}" r="5" fill="#fff"/>`+texts
     +`<path d="M14 ${H-14}v5h${bl}v-5" fill="none" stroke="var(--land)" stroke-width="5"/><path d="M14 ${H-14}v5h${bl}v-5" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="${14+bl/2}" y="${H-15}" text-anchor="middle" font-size="13" fill="var(--ink)" stroke="var(--land)" stroke-width="4" paint-order="stroke">${bar<1?bar*1000+'公尺':bar+'公里'}</text>`;
@@ -380,8 +396,9 @@ function unpick(){const o=cur.orig;cur=o.cur;sel=o.sel;all=o.all;lastMiss=o.last
   const from=()=>M.goal??M.z; // 連點時從上一次要到的縮放接著算
   const zoom=(d,px=M.W/2,py=M.H/2)=>glide({z:Math.max(ZMIN,Math.min(M.zmax,from()+d)),pin:[...world(px,py),px,py]});
   const btn=d=>{const q=mine();if(!q)return zoom(d);const z=Math.max(ZMIN,Math.min(M.zmax,from()+d)),S=256*2**z;glide({z,cx:mx(M.a.lon)-(q[0]-M.W/2)/S,cy:my(M.a.lat)-(q[1]-M.H/2)/S})};
-  $('zin').onclick=()=>btn(1);$('zout').onclick=()=>btn(-1);$('zhome').onclick=()=>cur.picked?unpick():glide(M.home);
-  $('area').onclick=()=>{const b=M.a.r?.box;if(!b)return;const x0=mx(b[0]),x1=mx(b[2]),y0=my(b[3]),y1=my(b[1]);glide({cx:(x0+x1)/2,cy:(y0+y1)/2,z:Math.min(M.zmax,Math.log2(Math.min((M.W-150)/(x1-x0),(M.H-110)/(y1-y0))/256))})};
+  $('zin').onclick=()=>btn(1);$('zout').onclick=()=>btn(-1);$('zhome').onclick=()=>{M.tight=false;cur.picked?unpick():glide(M.home)};
+  $('area').onclick=()=>{const b=M.a.r?.box;if(!b)return;M.tight=true; // 放大到範圍時，圖外的預報點不畫，才不會蓋住範圍
+    const x0=mx(b[0]),x1=mx(b[2]),y0=my(b[3]),y1=my(b[1]);glide({cx:(x0+x1)/2,cy:(y0+y1)/2,z:Math.min(M.zmax,Math.log2(Math.min((M.W-150)/(x1-x0),(M.H-110)/(y1-y0))/256))})};
   s.addEventListener('dblclick',e=>{e.preventDefault();cancel();if(!e.target.closest('a'))zoom(1,...at(e.clientX,e.clientY))});
   s.addEventListener('wheel',e=>{const d=-e.deltaY*(e.deltaMode?.05:e.ctrlKey?.01:.0025);if(!d||(d>0?M.z>=M.zmax:M.z<=ZMIN))return;e.preventDefault();cancel();cancelAnimationFrame(anim);M.goal=null;const p=at(e.clientX,e.clientY);pin(...world(...p),...p,M.z+Math.max(-.6,Math.min(.6,d)));soon(true)},{passive:false});
   /* 滑鼠拖曳、單指移動、兩指縮放。moved：這次是在移動地圖，放開時不開連結 */
@@ -461,7 +478,7 @@ function browseSites(n){
 let lock=null;const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function openLock(key){
   const x=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(lock.iv)},key,b64(lock.data));
-  D.addSites(JSON.parse(new TextDecoder().decode(x)));lock=null;if(cur)render(true); // 正在看的位置可能就在剛解開的範圍裡
+  D.addSites(JSON.parse(new TextDecoder().decode(x)));D.setAlerts(alerts||[]);lock=null;if(cur)render(true); // 正在看的位置可能就在剛解開的範圍裡
 }
 async function useLock(l){
   if(!l?.data||!globalThis.crypto?.subtle)return;lock=l;const k=store.get('lock-key',null);if(k?.salt!==l.salt)return;
@@ -494,7 +511,7 @@ $('f').addEventListener('submit',e=>{e.preventDefault();$('q').blur();search($('
 
 /* 語音：用瀏覽器內建的語音辨識，沒有就請用鍵盤的麥克風 */
 const mic=$('mic'),SR=self.SpeechRecognition||self.webkitSpeechRecognition;let dic=null,rec=null,heard='';
-const KB='這裡不能直接收音。請點輸入框，改按手機鍵盤上的麥克風。';
+const KB='請改用鍵盤的麥克風';
 const listen=on=>{mic.classList.toggle('on',on);mic.setAttribute('aria-label',on?'停止聽':'用說的')};
 function noMic(t){listen(false);mic.hidden=true;$('say').textContent=t||KB}
 function browserMic(){
@@ -502,7 +519,7 @@ function browserMic(){
   rec=new SR();rec.lang='zh-TW';rec.interimResults=true;let last='';
   rec.onresult=e=>{last=[...e.results].map(r=>r[0].transcript).join('');$('q').value=last};
   rec.onstart=()=>{listen(true);$('say').textContent='請說地名'};
-  rec.onerror=e=>{if(e.error==='no-speech')$('say').textContent='沒有聽到聲音，再按一次試試。';else if(e.error!=='aborted'){SRbad=true;noMic()}};
+  rec.onerror=e=>{if(e.error==='no-speech')$('say').textContent='沒聽到，再按一次';else if(e.error!=='aborted'){SRbad=true;noMic()}};
   rec.onend=()=>{rec=null;listen(false);if(last)search(last)};
   try{rec.start()}catch{rec=null;noMic()}
 }
@@ -513,8 +530,8 @@ mic.addEventListener('click',()=>{
   heard='';$('q').value='';
   dic.start().then(()=>{$('say').textContent='請說地名'}).catch(e=>{
     if(e.code==='dismissed'||e.code==='stopped')$('say').textContent='';
-    else if(e.code==='rate_limited'||e.code==='upstream_error')$('say').textContent='現在收不到聲音，等一下再試。';
-    else{dic=null;SRbad?noMic():$('say').textContent='再按一次麥克風，改用瀏覽器收音。'}
+    else if(e.code==='rate_limited'||e.code==='upstream_error')$('say').textContent='收不到聲音，等一下再試';
+    else{dic=null;SRbad?noMic():$('say').textContent='再按一次麥克風'}
   });
 });
 self.claude?.use?.('dictation').then(d=>{
@@ -533,23 +550,24 @@ function locate(ask){
   if(!navigator.geolocation||!D)return;
   if(ask)turn++;
   const me=turn,busy=()=>me!==turn||!ask&&(cur||$('q').value),stop=t=>{if(me===turn)$('say').textContent=ask?t:''};
-  $('say').textContent='定位中';setTimeout(()=>{if($('say').textContent==='定位中')stop('抓不到位置，等一下再試。')},20000); // 有些App內建的瀏覽器不會回應
+  $('say').textContent='定位中';setTimeout(()=>{if($('say').textContent==='定位中')stop('抓不到位置')},20000); // 有些App內建的瀏覽器不會回應
   navigator.geolocation.getCurrentPosition(({coords:c})=>{
     if(busy())return stop('');
-    if(c.accuracy>3000)return stop('定位誤差太大，沒有查。');
+    if(c.accuracy>3000)return stop('定位誤差太大');
     const a={kind:'point',here:true,name:'目前位置',lat:+c.latitude.toFixed(5),lon:+c.longitude.toFixed(5)};
-    if(Math.min(...D.T.map(t=>D.km(a.lat,a.lon,t.lat,t.lon)))>50)return stop('目前位置不在臺灣。');
+    if(Math.min(...D.T.map(t=>D.km(a.lat,a.lon,t.lat,t.lon)))>50)return stop('目前位置不在臺灣');
     turn++;cur={q:a.name,anchors:[a]};sel=0;all=false;lastMiss='';$('q').value='';render();
-  },e=>stop(e.code===1?'沒有位置權限，請在瀏覽器設定允許。':'抓不到位置，等一下再試。'),{enableHighAccuracy:true,timeout:15000,maximumAge:ask?0:60000});
+  },e=>stop(e.code===1?'請允許瀏覽器定位':'抓不到位置'),{enableHighAccuracy:true,timeout:15000,maximumAge:ask?0:60000});
 }
 $('here').hidden=!navigator.geolocation;$('here').onclick=()=>{$('q').blur();locate(true);scrollTo({top:0})};
-/* 每次改版就換這個數字和上面core.js的數字，舊的快取才不會和新網頁混用 */
-const get=f=>fetch(f+'?v=69').then(r=>{if(!r.ok)throw 0;return r.json()});
+/* 每次改版就換這個數字和上面core.js、osm.js的數字，舊的快取才不會和新網頁混用 */
+const get=f=>fetch(f+'?v=70').then(r=>{if(!r.ok)throw 0;return r.json()});
 Promise.all([...['towns','places','villages','bounds'].map(n=>get(n+'.json')),[],get('sites.json').catch(()=>[]),get('sites.lock.json').catch(()=>null),get('areas.json').catch(()=>[])]).then(async x=>{
-  D=Core.build(...x);D.addAreas(x[7]);await useLock(x[6]);drawCats();
+  D=Core.build(...x);D.addAreas(x[7]);await useLock(x[6]);drawCats();loadAlerts();
+  for(const q of recent.splice(0).reverse())keepQ(one(q,D.find(q,mine).anchors));
   const go=d=>{const q=pending||d?.q;if(q)search(q);else locate()};
   self.claude?.hot?.ready?self.claude.hot.ready(go):go(self.claude?.hot?.data);
-}).catch(()=>{$('say').textContent='地點資料沒有載入。請檢查網路後重新整理。'});
+}).catch(()=>{$('say').textContent='資料沒載入，請重新整理'});
 }
 </script>
 </body>

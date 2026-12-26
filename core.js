@@ -113,16 +113,17 @@
       return [+(lat * 180 / Math.PI).toFixed(6), +(121 + lon * 180 / Math.PI).toFixed(6)];
     }
     /* 座標：十進位度、度分、度分秒、TWD97二度分帶，前後順序和N/E、北緯東經都可以；不是座標回null */
-    const UNIT = /(TWD97|TM2|WGS84|北緯|東經|緯度|經度|座標|LATITUDE|LONGITUDE|LAT|LONG|LON|LNG|[NEXY度分秒:=&,;、()[\]°º˚'’′"”″\s])/g;
+    const UNIT = /(TWD97|TM2|WGS84|北緯|東經|緯度|經度|座標|LATITUDE|LONGITUDE|LAT|LONG|LON|LNG|[NEXY度分秒:=&,;、/()[\]°º˚'’′"”″\s])/g;
     const onlyNum = s => { const t = String(s).normalize('NFKC').toUpperCase(); return /\d/.test(t) && !/[^\d.\-+]/.test(t.replace(UNIT, '')); };
     function coords(s) {
       const t = String(s).normalize('NFKC'), ok = (a, b) => { if (a > 100 && b < 90) [a, b] = [b, a]; return a > 20 && a < 27 && b > 117 && b < 124 ? { lat: a, lon: b } : null; };
       const m = /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/.exec(t) || /@(-?\d+\.\d+),(-?\d+\.\d+)/.exec(t) || /(-?\d{2,3}\.\d+)\s*[,\s]\s*(-?\d{2,3}\.\d+)(?![\d°º˚'’′"”″度分])/.exec(t);
       if (m) return ok(+m[1], +m[2]);
+      const two = /^\s*\(?\s*(\d{2,3}(?:\.\d+)?)\s*[,\s\/]\s*(\d{2,3}(?:\.\d+)?)\s*\)?\s*$/.exec(t); if (two) return ok(+two[1], +two[2]);
       if (!onlyNum(t)) return null;
       const n = (t.toUpperCase().replace(/(TWD97|TM2|WGS84)/g, ' ').match(/\d{1,3}(,\d{3})+(\.\d+)?|\d+(\.\d+)?/g) || []).map(x => +x.replace(/,/g, ''));
       if (n.length === 2) { let [x, y] = n; if (x > 1e6) [x, y] = [y, x]; if (y > 2.3e6 && y < 2.95e6 && x > 5e4 && x < 4.5e5) return ok(...tm2(x, y)); return ok(...n); }
-      if (/[°º˚度NE北東]/i.test(t) && (n.length === 4 || n.length === 6)) { const k = n.length / 2, v = q => q.reduce((r, x, i) => r + x / 60 ** i, 0), q = [n.slice(0, k), n.slice(k)]; if (q.every(z => z.slice(1).every(x => x < 60))) return ok(...q.map(z => +v(z).toFixed(6))); }
+      if (n.length === 4 || n.length === 6) { const k = n.length / 2, v = q => q.reduce((r, x, i) => r + x / 60 ** i, 0), q = [n.slice(0, k), n.slice(k)]; if (q.every(z => z.slice(1).every(x => x < 60))) return ok(...q.map(z => +v(z).toFixed(6))); }
       return null;
     }
 
@@ -172,10 +173,18 @@
       if (key) return { q: full, anchors: T.filter(t => ok(t) && t.keys.includes(key)), approx: key };
       return { q: full, anchors: [] };
     }
+    /* 大規模崩塌警戒：農業部的公開資料，用潛勢區名稱對(去掉後面括號裡的地名)，也對LL編號。w是1黃色、2紅色 */
+    function setAlerts(L) {
+      const m = new Map(), nm = s => norm(String(s ?? '').replace(/[((].*?[))]/g, ''));
+      for (const x of L) { const v = String(x.AlertLevel ?? ''), w = /^r|紅/i.test(v) ? 2 : /^y|黃/i.test(v) ? 1 : 0; if (!w) continue;
+        const d = /(\d{4})\D(\d{1,2})\D(\d{1,2})(?:\D+(\d{1,2}):(\d{2}))?/.exec(x.LastUpdateDate ?? ''), at = d ? `${+d[2]}/${+d[3]}` + (d[4] && !/T00:00:00/.test(x.LastUpdateDate) ? ` ${+d[4]}:${d[5]}` : '') : '';
+        for (const k of [nm(x.LandslideName), nm(x.LandslideNo), nm(x.LandslideID)]) if (k.length > 2 && !(m.get(k)?.w > w)) m.set(k, { w, at }); }
+      let n = 0; for (const r of A) { r.w = m.get(nm(r.name)) || (r.code && m.get(nm(r.code))) || null; if (r.w) n++; } return n;
+    }
     const addSites = L => { for (const s of L) { const e = site(s); e.keys = keysOf(e); S.push(e); if (e.r) { e.r.name = e.name; A.push(e.r); } } };
     /* 座標落在哪一處潛勢區範圍；上鎖的要解開以後才在A裡。重疊時取範圍小的 */
     const areaAt = (lat, lon) => A.filter(r => lon >= r.box[0] && lon <= r.box[2] && lat >= r.box[1] && lat <= r.box[3] && r.g.reduce((c, g) => c !== inRing(lat, lon, g), false)).sort((a, b) => (a.box[2] - a.box[0]) * (a.box[3] - a.box[1]) - (b.box[2] - b.box[0]) * (b.box[3] - b.box[1]))[0];
-    return { T, P, V, S, A, areaAt, across, merge, coords, addAreas, addSites, B, box, COUNTY, inRing, find, nearest, nearTown, townsOf, townsAt, km };
+    return { T, P, V, S, A, areaAt, across, merge, coords, addAreas, addSites, setAlerts, B, box, COUNTY, inRing, find, nearest, nearTown, townsOf, townsAt, km };
   }
   root.Core = { build, SITE: ['防災警戒', '優先', '關注'], BRANCH: ['新竹', '臺中', '南投', '嘉義', '屏東', '臺東', '花蓮', '宜蘭'].map(x => x + '分署'), CAT, LEISURE, SEA, norm, clean, CLOSE, CELL: 2.5 };
   if (typeof module !== 'undefined') module.exports = root.Core;

@@ -140,6 +140,13 @@
       const c0 = COUNTY.filter(c => c === q || c.slice(0, -1) === q);
       if (c0.length && (c0.includes(q) || !T.some(t => t.keys.includes(q)))) return { q, county: c0, anchors: [] };
       let g = exact(q);
+      /* 地名加編號：桃源D364、高雄六龜D015、甲仙LL007，縣市鄉鎮的字可以省略；地名對不上就只看編號，並說明 */
+      const cm = !total(g) && /^(.+?)-?((?:D|F|T|LL)\d{3})$/.exec(q);
+      if (cm) {
+        const bare = s => norm(s).replace(/[-縣市鄉鎮區]/g, ''), L = S.filter(s => s.keys.some(k => k === cm[2] || k.endsWith(cm[2]))), hit = L.filter(s => { const n = s.name.split('-'); return bare(n[0] + n[1]).includes(bare(cm[1])); });
+        if (hit.length) return { q: full, anchors: hit, approx: null };
+        if (L.length) return { q: full, anchors: L, approx: cm[2], site: true };
+      }
       if (!total(g)) {
         for (const c of COUNTY) if (q.startsWith(c) && q.length > c.length) { county = c; q = q.slice(c.length); break; }
         if (!county) { const c = COUNTY.filter(c => q.startsWith(c.slice(0, -1)) && q.length > c.length); if (c.length) { for (const x of c) { county = x; const r = q.slice(x.length - 1); if (total(exact(r))) { q = r; break; } county = null; } } }
@@ -158,8 +165,10 @@
       return { q: full, anchors: [] };
     }
     const addSites = L => { for (const s of L) { const e = site(s); e.keys = keysOf(e); S.push(e); if (e.r) { e.r.name = e.name; A.push(e.r); } } };
-    return { T, P, V, S, A, across, merge, coords, addAreas, addSites, B, box, COUNTY, inRing, find, nearest, nearTown, townsOf, townsAt, km };
+    /* 座標落在哪一處潛勢區範圍；上鎖的要解開以後才在A裡。重疊時取範圍小的 */
+    const areaAt = (lat, lon) => A.filter(r => lon >= r.box[0] && lon <= r.box[2] && lat >= r.box[1] && lat <= r.box[3] && r.g.reduce((c, g) => c !== inRing(lat, lon, g), false)).sort((a, b) => (a.box[2] - a.box[0]) * (a.box[3] - a.box[1]) - (b.box[2] - b.box[0]) * (b.box[3] - b.box[1]))[0];
+    return { T, P, V, S, A, areaAt, across, merge, coords, addAreas, addSites, B, box, COUNTY, inRing, find, nearest, nearTown, townsOf, townsAt, km };
   }
-  root.Core = { build, SITE: ['防災警戒', '優先', '關注'], BRANCH: ['新竹', '臺中', '南投', '嘉義', '屏東', '臺東', '花蓮', '宜蘭'].map(x => x + '分署'), CAT, LEISURE, SEA, norm, clean, CLOSE };
+  root.Core = { build, SITE: ['防災警戒', '優先', '關注'], BRANCH: ['新竹', '臺中', '南投', '嘉義', '屏東', '臺東', '花蓮', '宜蘭'].map(x => x + '分署'), CAT, LEISURE, SEA, norm, clean, CLOSE, CELL: 2.5 };
   if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof window !== 'undefined' ? window : globalThis);

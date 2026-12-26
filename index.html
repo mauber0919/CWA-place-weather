@@ -28,9 +28,10 @@ h1{font-size:clamp(36px,11.2vw,48px);white-space:nowrap;line-height:1.05;font-we
 .box input{flex:1;align-self:stretch;border:0;border-radius:99px;background:none;margin:0;padding:0 4px 0 22px;font-size:clamp(18px,5.35vw,22px);outline:0;-webkit-appearance:none;appearance:none}
 .box input::placeholder{color:var(--dim);opacity:1}
 .box input::-webkit-search-decoration,.box input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
-#mic,#go{display:grid;place-items:center;flex:none;padding:0;border-radius:50%;width:calc(var(--h) - 12px);height:calc(var(--h) - 12px)}
-#mic svg,#go svg{display:block;width:52%;height:52%}
-#mic{background:none;color:var(--dim)}
+#here,#mic,#go{display:grid;place-items:center;flex:none;padding:0;border-radius:50%;width:calc(var(--h) - 12px);height:calc(var(--h) - 12px)}
+#here svg,#mic svg,#go svg{display:block;width:52%;height:52%}
+#here[hidden],#mic[hidden]{display:none}
+#here,#mic{background:none;color:var(--dim)}#here{color:var(--main);margin-right:-6px}
 #mic.on,#go{background:var(--main);color:#fff}
 #say{margin:6px 0 0;min-height:1.4em;font-size:15px;line-height:1.4}
 .chips{display:flex;flex-wrap:wrap;gap:8px}#who .chips{margin-top:10px}
@@ -99,6 +100,7 @@ footer a{color:inherit}
 <h1>出差查天氣</h1>
 <form id="f" role="search">
 <div class="box"><input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="地名" placeholder="要去哪？🥾">
+<button id="here" type="button" aria-label="查目前位置" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
 <button id="mic" type="button" aria-label="用說的" hidden><svg width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
 <button id="go" aria-label="查"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="M15.6 15.6 21 21"/></svg></button></div>
 </form>
@@ -456,18 +458,22 @@ self.claude?.use?.('dictation').then(d=>{
 let rw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==rw){rw=innerWidth;if(cur&&!$('mapbox').hidden)render()}});
 self.claude?.hot?.snapshot?.(()=>({q:$('q').value}));
 drawRecent();drawCats();
-/* 一打開就查目前位置。拒絕、抓不到、誤差超過3公里、人不在臺灣，或已經開始查別的地方，就維持空白的搜尋頁 */
-function locate(){
-  if(!navigator.geolocation)return;
-  const me=turn,busy=()=>me!==turn||cur||$('q').value,end=()=>{if(me===turn&&$('say').textContent==='定位中')$('say').textContent=''};
+/* 目前位置：一打開就查一次，按定位圖示重查。只在瀏覽器裡計算，不記錄。
+   一打開時拒絕、抓不到、誤差超過3公里、人不在臺灣，就維持空白的搜尋頁；按圖示時才說原因 */
+function locate(ask){
+  if(!navigator.geolocation||!D)return;
+  if(ask)turn++;
+  const me=turn,busy=()=>me!==turn||!ask&&(cur||$('q').value),stop=t=>{if(me===turn)$('say').textContent=ask?t:''};
   $('say').textContent='定位中';
   navigator.geolocation.getCurrentPosition(({coords:c})=>{
-    end();if(busy()||c.accuracy>3000)return;
+    if(busy())return stop('');
+    if(c.accuracy>3000)return stop('定位誤差太大，沒有查。');
     const a={kind:'point',here:true,name:'目前位置',lat:+c.latitude.toFixed(5),lon:+c.longitude.toFixed(5)};
-    if(Math.min(...D.T.map(t=>D.km(a.lat,a.lon,t.lat,t.lon)))>50)return;
-    cur={q:a.name,anchors:[a]};sel=0;all=false;lastMiss='';render();
-  },end,{enableHighAccuracy:true,timeout:15000,maximumAge:300000});
+    if(Math.min(...D.T.map(t=>D.km(a.lat,a.lon,t.lat,t.lon)))>50)return stop('目前位置不在臺灣。');
+    turn++;cur={q:a.name,anchors:[a]};sel=0;all=false;lastMiss='';$('q').value='';render();
+  },e=>stop(e.code===1?'沒有位置權限，請在瀏覽器設定允許。':'抓不到位置，等一下再試。'),{enableHighAccuracy:true,timeout:15000,maximumAge:ask?0:60000});
 }
+$('here').hidden=!navigator.geolocation;$('here').onclick=()=>{$('q').blur();locate(true);scrollTo({top:0})};
 const get=f=>fetch(f).then(r=>{if(!r.ok)throw 0;return r.json()});
 Promise.all(['towns','places','villages','bounds'].map(n=>get(n+'.json'))).then(x=>{
   D=Core.build(...x);

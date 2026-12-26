@@ -89,6 +89,7 @@ a.row:hover strong{text-decoration:underline}
 #browse[open]{padding-bottom:20px}
 .group{font-weight:600;margin:14px 0 6px}
 #miss a{font-weight:600}
+#unlock{display:flex;gap:8px;max-width:360px}#unlock input{flex:1;min-width:0;min-height:44px;border:1px solid var(--edge);border-radius:14px;padding:0 14px;font-size:16px;background:#fff;color:var(--ink)}#unlock button{background:var(--main);color:#fff;font-weight:600;border-radius:14px;min-height:44px;padding:0 18px}#pwSay{margin:6px 0 0;font-size:15px}
 footer{background:var(--land2);padding:18px 0 28px;font-size:14px;color:var(--dim)}
 footer p{margin:0 0 6px;text-wrap:pretty}
 footer a{color:inherit}
@@ -398,7 +399,7 @@ function unpick(){const o=cur.orig;cur=o.cur;sel=o.sel;all=o.all;lastMiss=o.last
 function mark(c){document.querySelectorAll('#cats button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c))}
 function drawCats(){
   const btn=c=>`<button type="button" data-c="${c}" aria-pressed="false">${Core.CAT[c]}</button>`;
-  $('cats').innerHTML=`<div class="chips"><button type="button" data-c="town" aria-pressed="false">鄉鎮市區</button></div><p class="group">休閒旅遊</p><div class="chips">${Core.LEISURE.map(btn).join('')}</div><p class="group">親海旅遊</p><div class="chips">${Core.SEA.map(btn).join('')}</div>`;
+  $('cats').innerHTML=`<div class="chips"><button type="button" data-c="town" aria-pressed="false">鄉鎮市區</button>${D?.S.length?`<button type="button" data-c="site" aria-pressed="false">大規模崩塌場址</button>`:''}</div><p class="group">休閒旅遊</p><div class="chips">${Core.LEISURE.map(btn).join('')}</div><p class="group">親海旅遊</p><div class="chips">${Core.SEA.map(btn).join('')}</div>`;
 }
 function browseTowns(only){
   $('browse').open=true;
@@ -407,6 +408,29 @@ function browseTowns(only){
   $('list').innerHTML=`<h3>${esc(only)}</h3><div class="chips">${D.T.filter(t=>t.county===only).map(t=>`<button type="button" data-q="${esc(t.county+t.name)}">${esc(t.name)}</button>`).join('')}</div>`;
   $('list').scrollIntoView({block:'nearest'});
 }
+function browseSites(){
+  mark('site');$('list').innerHTML=Core.SITE.map((k,i)=>[k,D.S.filter(s=>s.cls===i)]).filter(([,v])=>v.length).map(([k,v])=>`<h3>${k}(${v.length}處)</h3><div class="chips">${v.map(s=>`<button type="button" data-q="${esc(s.name)}">${esc(s.name)}</button>`).join('')}</div>`).join('')
+    +(lock?`<h3>${lock.name}(${lock.n}處)</h3><form id="unlock"><input id="pw" type="password" autocomplete="current-password" aria-label="密碼" placeholder="密碼"><button>開啟</button></form><p id="pwSay" aria-live="polite"></p>`:'');
+}
+/* 上鎖的場址：sites.lock.json是用密碼加密的清單(PBKDF2-SHA256、AES-GCM)，在瀏覽器裡解開。記住的是解密金鑰，不是密碼；換密碼後要重新輸入 */
+let lock=null;const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function openLock(key){
+  const x=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(lock.iv)},key,b64(lock.data));
+  D.addSites(JSON.parse(new TextDecoder().decode(x)));lock=null;
+}
+async function useLock(l){
+  if(!l?.data||!globalThis.crypto?.subtle)return;lock=l;const k=store.get('lock-key',null);if(k?.salt!==l.salt)return;
+  try{await openLock(await crypto.subtle.importKey('raw',b64(k.key),'AES-GCM',false,['decrypt']))}catch{}
+}
+document.addEventListener('submit',async e=>{
+  if(e.target.id!=='unlock')return;e.preventDefault();const pw=$('pw').value.trim(),say=$('pwSay'),b=e.target.querySelector('button');if(!pw||b.disabled)return;
+  b.disabled=true;say.textContent='開啟中';
+  try{
+    const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.normalize('NFKC')),'PBKDF2',false,['deriveKey']),salt=lock.salt;
+    const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b64(salt),iterations:lock.iter},m,{name:'AES-GCM',length:256},true,['decrypt']);
+    await openLock(key);store.set('lock-key',{salt,key:btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.exportKey('raw',key))))});browseSites();
+  }catch{b.disabled=false;say.textContent='密碼不對'}
+});
 function browse(c){
   mark(c);const by=new Map();for(const p of D.P)if(p.cat===c){const k=D.T[p.town].county;if(!by.has(k))by.set(k,[]);by.get(k).push(p)}
   $('list').innerHTML=[...by].map(([k,v])=>`<h3>${esc(k)}</h3><div class="chips">${v.map(p=>`<button type="button" data-p="${p.id}">${esc(p.route&&p.route!==pname(p)?p.name+'('+p.route+')':pname(p))}</button>`).join('')}</div>`).join('');
@@ -418,7 +442,7 @@ document.addEventListener('click',e=>{
   else if(b.id==='more'){all=true;render(true)}
   else if(s.base)setBase(s.base);
   else if(s.k)browseTowns(s.k);
-  else if(s.c&&D)s.c==='town'?browseTowns():browse(s.c);
+  else if(s.c&&D)s.c==='town'?browseTowns():s.c==='site'?browseSites():browse(s.c);
   else if(s.p){turn++;const p=D.P.find(x=>x.id===s.p);hideOut();cur={q:p.name,anchors:[p],chosen:true,placeFirst:true};sel=0;all=false;lastMiss='';$('q').value=p.name;render();$('browse').open=false;scrollTo({top:0})}
 });
 $('f').addEventListener('submit',e=>{e.preventDefault();$('q').blur();search($('q').value)});
@@ -475,8 +499,8 @@ function locate(ask){
 }
 $('here').hidden=!navigator.geolocation;$('here').onclick=()=>{$('q').blur();locate(true);scrollTo({top:0})};
 const get=f=>fetch(f).then(r=>{if(!r.ok)throw 0;return r.json()});
-Promise.all(['towns','places','villages','bounds'].map(n=>get(n+'.json'))).then(x=>{
-  D=Core.build(...x);
+Promise.all([...['towns','places','villages','bounds'].map(n=>get(n+'.json')),[],get('sites.json').catch(()=>[]),get('sites.lock.json').catch(()=>null)]).then(async x=>{
+  D=Core.build(...x);await useLock(x[6]);drawCats();
   const go=d=>{const q=pending||d?.q;if(q)search(q);else locate()};
   self.claude?.hot?.ready?self.claude.hot.ready(go):go(self.claude?.hot?.data);
 }).catch(()=>{$('say').textContent='地點資料沒有載入。請檢查網路後重新整理。'});

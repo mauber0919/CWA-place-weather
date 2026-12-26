@@ -6,7 +6,7 @@
   const BASE = 'https://www.cwa.gov.tw/V8/C/';
   const CLOSE = 5, NEAR = 15, BORDER = 1; // 公里：很近、附近、離界線多近要列隔壁鄉鎮
 
-  const norm = s => String(s).normalize('NFKC').replace(/台/g, '臺').replace(/恒/g, '恆').replace(/峨嵋/g, '峨眉').replace(/歧頭/g, '岐頭')
+  const norm = s => String(s).normalize('NFKC').toUpperCase().replace(/台/g, '臺').replace(/恒/g, '恆').replace(/峨嵋/g, '峨眉').replace(/歧頭/g, '岐頭')
     .replace(/[\s,，.。、!！?？:：;；'"「」『』()\/\-~～]/g, '');
   const FILL = /(天氣預報|氣象預報|氣象報告|天氣|氣象|預報|溫度|氣溫|降雨機率|會不會下雨|會下雨|下雨|請問|我想知道|我想問|我想查|我想看|我要查|我要看|我要去|我在|幫我|幫忙|查詢|查一下|查看|查|看一下|告訴我|今天|明天|後天|這週|本週|下週|週末|未來|一週|怎麼樣|怎樣|如何|好不好|附近|那邊|那裡|這邊|的|呢|嗎|啊|吧|喔)/g;
   const clean = s => { const n = norm(s), c = n.replace(FILL, ''); return c || n; };
@@ -16,11 +16,12 @@
     return 2 * 6371.0088 * Math.asin(Math.sqrt(x));
   }
 
-  function build(towns, places, villages, bounds, extra) {
+  function build(towns, places, villages, bounds, extra, sites) {
     const T = towns.map((t, i) => ({ kind: 'town', i, id: t[0], county: t[1], name: t[2], lat: t[3], lon: t[4], url: BASE + 'W/Town/Town.html?TID=' + t[0] }));
     const P = places.map(p => ({ kind: 'place', id: p[0], cat: p[1], town: p[2], name: p[3], short: p[4], route: p[5], lat: p[6], lon: p[7], alt: p[8], doubt: p[9], url: `${BASE}L/${p[1]}/${p[1]}.html?PID=${p[0]}` }));
     const V = villages.map(v => ({ kind: 'village', name: v[0], town: v[1], lat: v[2], lon: v[3] }));
     const X = (extra || []).map(e => ({ kind: 'spot', name: e[0], lat: e[1], lon: e[2] }));
+    const site = s => ({ kind: 'site', name: s[0], cls: s[1], lat: s[2], lon: s[3] }), S = (sites || []).map(site); // 大規模崩塌場址，座標是範圍的中心點
     const B = []; // 每個鄉鎮的環，經緯度
     for (const [i, rs] of bounds) B[i] = rs.map(r => { const o = []; let x = 0, y = 0; for (let k = 0; k < r.length; k += 2) { x += r[k]; y += r[k + 1]; o.push([x / 1e4, y / 1e4]); } return o; });
     const box = B.map(rs => { let a = 999, b = 999, c = -999, d = -999; for (const r of rs) for (const [x, y] of r) { if (x < a) a = x; if (x > c) c = x; if (y < b) b = y; if (y > d) d = y; } return [a, b, c, d]; });
@@ -30,6 +31,7 @@
       const k = new Set(), n = norm(e.name); k.add(n);
       if (e.kind === 'town') { const s = n.replace(/[鄉鎮市區]$/, ''); if (s.length > 1) k.add(s); }
       if (e.kind === 'village') { const s = n.replace(/[村里]$/, ''); if (s.length > 1) k.add(s); }
+      if (e.kind === 'site') { const s = e.name.split('-'); k.add(norm(s[1] + s[2])); k.add(norm(s[2])); }
       if (e.kind === 'place') {
         if (e.short) k.add(norm(e.short));
         if (e.route) k.add(norm(e.route));
@@ -38,7 +40,7 @@
       }
       return [...k];
     };
-    for (const g of [T, P, V, X]) for (const e of g) e.keys = keysOf(e);
+    for (const g of [T, P, V, X, S]) for (const e of g) e.keys = keysOf(e);
     const COUNTY = [...new Set(T.map(t => t.county))];
 
     const inRing = (lat, lon, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [x1, y1] = r[j], [x2, y2] = r[i]; if ((y1 > lat) !== (y2 > lat) && lon < (x2 - x1) * (lat - y1) / (y2 - y1) + x1) c = !c; } return c; };
@@ -84,7 +86,7 @@
       const pt = coords(raw);
       if (pt) return { q: raw, anchors: [{ kind: 'point', name: '這個座標', ...pt }], approx: null };
       let q = clean(raw), full = q; if (!q) return { q, anchors: [] };
-      const spots = [...(mine || []).map(m => ({ kind: 'spot', name: m[0], lat: m[1], lon: m[2], keys: [norm(m[0])], mine: true })), ...X];
+      const spots = [...(mine || []).map(m => ({ kind: 'spot', name: m[0], lat: m[1], lon: m[2], keys: [norm(m[0])], mine: true })), ...X, ...S];
       const named = P.filter(p => norm(p.name) === q), first = named.length > 0 && !T.some(t => t.keys.includes(q)); // 名稱完全一樣的景點放前面
       let county = null, town = null;
       const okT = i => (county == null || T[i].county === county) && (town == null || i === town);
@@ -114,8 +116,9 @@
       if (best > 1) return { q: full, anchors: pick(hit), approx: hit.key };
       return { q: full, anchors: [] };
     }
-    return { T, P, V, B, box, COUNTY, find, nearest, townsOf, townsAt, km };
+    const addSites = L => { for (const s of L) { const e = site(s); e.keys = keysOf(e); S.push(e); } };
+    return { T, P, V, S, addSites, B, box, COUNTY, find, nearest, townsOf, townsAt, km };
   }
-  root.Core = { build, CAT, LEISURE, SEA, norm, clean, CLOSE, NEAR };
+  root.Core = { build, SITE: ['防災警戒', '優先', '關注'], CAT, LEISURE, SEA, norm, clean, CLOSE, NEAR };
   if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -400,7 +400,7 @@ function mark(c){document.querySelectorAll('#cats button').forEach(b=>b.setAttri
 function drawCats(){
   const btn=c=>`<button type="button" data-c="${c}" aria-pressed="false">${Core.CAT[c]}</button>`;
   $('cats').innerHTML=`<div class="chips"><button type="button" data-c="town" aria-pressed="false">鄉鎮市區</button></div><p class="group">休閒旅遊</p><div class="chips">${Core.LEISURE.map(btn).join('')}</div><p class="group">親海旅遊</p><div class="chips">${Core.SEA.map(btn).join('')}</div>`
-    +(D?.S.length?`<p class="group">林保署大崩列管場址</p><div class="chips">${Core.SITE.map((k,n)=>D.S.some(s=>s.cls===n)||lock?`<button type="button" data-c="site${n}" aria-pressed="false">${k}${D.S.some(s=>s.cls===n)?'':LOCK}</button>`:'').join('')}</div>`:'');
+    +(D?.S.length?`<p class="group">林保署大崩列管潛勢區</p><div class="chips">${Core.SITE.map((k,n)=>D.S.some(s=>s.cls===n)||lock?`<button type="button" data-c="site${n}" aria-pressed="false">${k}${D.S.some(s=>s.cls===n)?'':LOCK}</button>`:'').join('')}</div>`:'');
 }
 function browseTowns(only){
   $('browse').open=true;

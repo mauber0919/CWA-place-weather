@@ -312,7 +312,7 @@ function paint(){
     const q=best([[bx+r,by-h/2,bx+r+w,by+h/2],[bx-r-w,by-h/2,bx-r,by+h/2],[bx-w/2,by-r-h,bx+w/2,by-r],[bx-w/2,by+r,bx+w/2,by+r+h],[bx+r*.7,by-r-h+8,bx+r*.7+w,by-r+8],[bx-r*.7-w,by+r-8,bx-r*.7,by+r+h-8],[bx+r*.7,by+r-8,bx+r*.7+w,by+r+h-8],[bx-r*.7-w,by-r-h+8,bx-r*.7,by-r+8]]);box.push(q);
     const left=q[2]<=bx,mid=q[0]<bx&&q[2]>bx,tx=mid?(q[0]+q[2])/2:left?q[2]-2:q[0]+2,st=`text-anchor="${mid?'middle':left?'end':'start'}" stroke="var(--land)" stroke-width="5" stroke-linejoin="round" paint-order="stroke"`;
     texts+=`<text x="${tx}" y="${q[1]+14}" font-size="14" font-weight="700" fill="var(${c})" ${st}>${esc(t)}</text><text x="${tx}" y="${q[1]+29}" font-size="13" fill="var(${c})" ${st}>${esc(u)}</text>`;return q};
-  put(rx,ry,a.kind==='point'&&!a.picked?'這個座標':label(a),(a.picked?`${a.lat.toFixed(4)}, ${a.lon.toFixed(4)}`:'查詢位置')+(qin?'':'，在圖外'),17,'--ink');M.q=[rx,ry];grip.setAttribute('cx',rx.toFixed(1));grip.setAttribute('cy',ry.toFixed(1));
+  put(rx,ry,a.kind==='point'&&!a.picked&&!a.here?'這個座標':label(a),(a.picked?`${a.lat.toFixed(4)}, ${a.lon.toFixed(4)}`:a.here?'':'查詢位置')+(qin?'':a.here?'在圖外':'，在圖外'),17,'--ink');M.q=[rx,ry];grip.setAttribute('cx',rx.toFixed(1));grip.setAttribute('cy',ry.toFixed(1));
   for(const m of N)m.q=put(m.bx,m.by,m.t,m.u,15,'--main');
   /* 可以點的範圍：數字約44x44，旁邊有別的點時縮小；名稱整塊都能點 */
   const gap=(m,b)=>Math.max(b[0]-m.bx,m.bx-b[2],b[1]-m.by,m.by-b[3],0);
@@ -456,10 +456,22 @@ self.claude?.use?.('dictation').then(d=>{
 let rw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==rw){rw=innerWidth;if(cur&&!$('mapbox').hidden)render()}});
 self.claude?.hot?.snapshot?.(()=>({q:$('q').value}));
 drawRecent();drawCats();
+/* 一打開就查目前位置。拒絕、抓不到、誤差超過3公里、人不在臺灣，或已經開始查別的地方，就維持空白的搜尋頁 */
+function locate(){
+  if(!navigator.geolocation)return;
+  const me=turn,busy=()=>me!==turn||cur||$('q').value,end=()=>{if(me===turn&&$('say').textContent==='定位中')$('say').textContent=''};
+  $('say').textContent='定位中';
+  navigator.geolocation.getCurrentPosition(({coords:c})=>{
+    end();if(busy()||c.accuracy>3000)return;
+    const a={kind:'point',here:true,name:'目前位置',lat:+c.latitude.toFixed(5),lon:+c.longitude.toFixed(5)};
+    if(Math.min(...D.T.map(t=>D.km(a.lat,a.lon,t.lat,t.lon)))>50)return;
+    cur={q:a.name,anchors:[a]};sel=0;all=false;lastMiss='';render();
+  },end,{enableHighAccuracy:true,timeout:15000,maximumAge:300000});
+}
 const get=f=>fetch(f).then(r=>{if(!r.ok)throw 0;return r.json()});
 Promise.all(['towns','places','villages','bounds'].map(n=>get(n+'.json'))).then(x=>{
   D=Core.build(...x);
-  const go=d=>{const q=pending||d?.q;if(q)search(q)};
+  const go=d=>{const q=pending||d?.q;if(q)search(q);else locate()};
   self.claude?.hot?.ready?self.claude.hot.ready(go):go(self.claude?.hot?.data);
 }).catch(()=>{$('say').textContent='地點資料沒有載入。請檢查網路後重新整理。'});
 }

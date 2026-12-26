@@ -23,7 +23,16 @@
     const X = (extra || []).map(e => ({ kind: 'spot', name: e[0], lat: e[1], lon: e[2] }));
     // 範圍：整數差分[緯,經,…]，單位1e-5度
     const area = rs => { const g = rs.map(r => { const o = []; let y = 0, x = 0; for (let k = 0; k < r.length; k += 2) { y += r[k]; x += r[k + 1]; o.push([x / 1e5, y / 1e5]); } return o; }), f = g.flat(), xs = f.map(p => p[0]), ys = f.map(p => p[1]); return { g, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] }; };
-    const A = [], addAreas = L => { for (const [code, old, rs] of L) { const r = area(rs); r.code = code; r.name = old; A.push(r); const s = S.find(x => x.name === old); if (s) { s.r = r; s.code = code; s.keys.push(norm(code)); } } };
+    // 範圍裡的代表位置：最大一塊的形心，不在範圍裡就取同緯度最寬那段的中間
+    const mid = r => {
+      const size = g => { let s = 0, x = 0, y = 0; const [x0, y0] = g[0]; for (let i = 0, j = g.length - 1; i < g.length; j = i++) { const a = g[j][0] - x0, b = g[j][1] - y0, c = g[i][0] - x0, d = g[i][1] - y0, k = a * d - c * b; s += k; x += (a + c) * k; y += (b + d) * k; } return [Math.abs(s), y / 3 / s + y0, x / 3 / s + x0]; };
+      const g = r.g.map(g => [size(g), g]).sort((a, b) => b[0][0] - a[0][0])[0], [, lat, lon] = g[0];
+      if (inRing(lat, lon, g[1])) return [+lat.toFixed(5), +lon.toFixed(5)];
+      const c = []; g[1].forEach(([x1, y1], i) => { const [x2, y2] = g[1][(i + 1) % g[1].length]; if ((y1 > lat) !== (y2 > lat)) c.push(x1 + (x2 - x1) * (lat - y1) / (y2 - y1)); }); c.sort((a, b) => a - b);
+      let w = [0, lon]; for (let i = 0; i + 1 < c.length; i += 2) if (c[i + 1] - c[i] > w[0]) w = [c[i + 1] - c[i], (c[i] + c[i + 1]) / 2]; return [+lat.toFixed(5), +w[1].toFixed(5)];
+    };
+    const O = []; // 清單以外的公開潛勢區，只能用編號查
+    const A = [], addAreas = L => { for (const [code, old, rs] of L) { const r = area(rs); r.code = code; r.name = old; A.push(r); let s = S.find(x => x.name === old); if (!s) { const [lat, lon] = mid(r); s = { kind: 'site', name: old, lat, lon }; s.keys = keysOf(s); O.push(s); } s.r = r; s.code = code; s.keys.push(norm(code)); } };
     const site = s => ({ kind: 'site', name: s[0], cls: s[1], lat: s[2], lon: s[3], br: s[4], r: s[5] && area(s[5]) }), S = (sites || []).map(site); // 大規模崩塌場址，座標是範圍的中心點
     const B = []; // 每個鄉鎮的環，經緯度
     for (const [i, rs] of bounds) B[i] = rs.map(r => { const o = []; let x = 0, y = 0; for (let k = 0; k < r.length; k += 2) { x += r[k]; y += r[k + 1]; o.push([x / 1e4, y / 1e4]); } return o; });
@@ -123,7 +132,7 @@
       if (onlyNum(raw)) return { q: String(raw).trim(), anchors: [], num: true };
       let q = clean(raw), full = q; if (!q) return { q, anchors: [] };
       q = q.replace(/(^|[^A-Z0-9])(D|F|T|LL)(\d{1,2})$/, (_, a, b, c) => a + b + c.padStart(3, '0')); // D44也查得到D044
-      const spots = [...(mine || []).map(m => ({ kind: 'spot', name: m[0], lat: m[1], lon: m[2], keys: [norm(m[0])], mine: true })), ...X, ...S];
+      const spots = [...(mine || []).map(m => ({ kind: 'spot', name: m[0], lat: m[1], lon: m[2], keys: [norm(m[0])], mine: true })), ...X, ...S, ...O];
       const named = P.filter(p => norm(p.name) === q), first = named.length > 0 && !T.some(t => t.keys.includes(q)); // 名稱完全一樣的景點放前面
       let county = null, town = null;
       const okT = i => (county == null || T[i].county === county) && (town == null || i === town);
@@ -140,12 +149,11 @@
       const c0 = COUNTY.filter(c => c === q || c.slice(0, -1) === q);
       if (c0.length && (c0.includes(q) || !T.some(t => t.keys.includes(q)))) return { q, county: c0, anchors: [] };
       let g = exact(q);
-      /* 地名加編號：桃源D364、高雄六龜D015、甲仙LL007，縣市鄉鎮的字可以省略；地名對不上就只看編號，並說明 */
-      const cm = !total(g) && /^(.+?)-?((?:D|F|T|LL)\d{3})$/.exec(q);
+      /* 地名加編號：桃源D364、高雄六龜D015、甲仙LL007，縣市鄉鎮的字可以省略；對不上就是找不到 */
+      const cm = !total(g) && /^(.*?)-?((?:D|F|T|LL)\d{3})$/.exec(q);
       if (cm) {
-        const bare = s => norm(s).replace(/[-縣市鄉鎮區]/g, ''), L = S.filter(s => s.keys.some(k => k === cm[2] || k.endsWith(cm[2]))), hit = L.filter(s => { const n = s.name.split('-'); return bare(n[0] + n[1]).includes(bare(cm[1])); });
-        if (hit.length) return { q: full, anchors: hit, approx: null };
-        if (L.length) return { q: full, anchors: L, approx: cm[2], site: true };
+        const bare = s => norm(s).replace(/[-縣市鄉鎮區]/g, ''), hit = [...S, ...O].filter(s => s.keys.some(k => k.endsWith(cm[2]))).filter(s => { const n = s.name.split('-'); return bare(n[0] + n[1]).includes(bare(cm[1])); });
+        return hit.length ? { q: full, anchors: hit, approx: null } : { q: String(raw).trim(), anchors: [], num: true };
       }
       if (!total(g)) {
         for (const c of COUNTY) if (q.startsWith(c) && q.length > c.length) { county = c; q = q.slice(c.length); break; }
@@ -158,10 +166,10 @@
       }
       if (total(g)) { let a = pick(g); if (first) a = [...a.filter(e => named.includes(e)), ...a.filter(e => !named.includes(e))]; return { q: full, anchors: a, approx: null, placeFirst: first }; }
       g = part(q); if (total(g)) return { q: full, anchors: pick(g), approx: null, partial: true };
-      /* 反過來找：句子裡包含的最長地名 */
-      let best = 1, hit = [[], [], [], []];
-      pool().forEach((grp, gi) => { for (const e of grp) { if (!ok(e)) continue; for (const k of e.keys) if (k.length > 1 && k.length >= best && q.includes(k)) { if (k.length > best) { best = k.length; hit = [[], [], [], []]; } if (!hit[gi].includes(e)) hit[gi].push(e); hit.key = k; } } });
-      if (best > 1) return { q: full, anchors: pick(hit), approx: hit.key };
+      /* 反過來找：開頭是鄉鎮名的，給那個鄉鎮 */
+      let key = '';
+      for (const t of T) if (ok(t)) for (const k of t.keys) if (k.length > key.length && q.startsWith(k)) key = k;
+      if (key) return { q: full, anchors: T.filter(t => ok(t) && t.keys.includes(key)), approx: key };
       return { q: full, anchors: [] };
     }
     const addSites = L => { for (const s of L) { const e = site(s); e.keys = keysOf(e); S.push(e); if (e.r) { e.r.name = e.name; A.push(e.r); } } };

@@ -78,6 +78,11 @@
       return a.alt < 0 ? [[a.town, 0]] : [[a.town, far(a.town)], [a.alt, far(a.alt)]];
     }
 
+    /* 最近的鄉鎮預報點；在中央山脈另一側就不算，回到所在鄉鎮：用縣市界分東西，宜蘭和雙北、基隆隔的是雪山山脈，算同一側 */
+    const side = i => /^(花蓮|臺東)/.test(T[i].county) ? 'E' : /^宜蘭/.test(T[i].county) ? 'Y' : /^(新北|臺北|基隆)/.test(T[i].county) ? 'N' : 'W';
+    const cross = (i, j) => { const k = [side(i), side(j)].sort().join(''); return k === 'EW' || k === 'EN' || k === 'WY'; };
+    function nearTown(a) { const o = townsOf(a)[0][0], t = T.map(t => [km(a.lat, a.lon, t.lat, t.lon), t]).sort((x, y) => x[0] - y[0])[0][1]; return cross(o, t.i) ? T[o] : t; }
+
     function coords(s) {
       const t = String(s).normalize('NFKC');
       let m = /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/.exec(t) || /@(-?\d+\.\d+),(-?\d+\.\d+)/.exec(t) || /(-?\d{2,3}\.\d+)\s*[,\s]\s*(-?\d{2,3}\.\d+)/.exec(t);
@@ -120,7 +125,7 @@
       return { q: full, anchors: [] };
     }
     const addSites = L => { for (const s of L) { const e = site(s); e.keys = keysOf(e); S.push(e); if (e.r) { e.r.name = e.name; A.push(e.r); } } };
-    return { T, P, V, S, A, addAreas, addSites, B, box, COUNTY, inRing, find, nearest, townsOf, townsAt, km };
+    return { T, P, V, S, A, addAreas, addSites, B, box, COUNTY, inRing, find, nearest, nearTown, townsOf, townsAt, km };
   }
   root.Core = { build, SITE: ['防災警戒', '優先', '關注'], BRANCH: ['新竹', '臺中', '南投', '嘉義', '屏東', '臺東', '花蓮', '宜蘭'].map(x => x + '分署'), CAT, LEISURE, SEA, norm, clean, CLOSE, NEAR };
   if (typeof module !== 'undefined') module.exports = root.Core;

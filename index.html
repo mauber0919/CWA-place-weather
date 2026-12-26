@@ -126,7 +126,7 @@ footer a{color:inherit}
 <p>個人製作，非中央氣象署網站，預報以中央氣象署頁面為準。</p>
 <p><a href="sources.html">資料來源</a>：中央氣象署、國土測繪中心<span id="sent">、© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap貢獻者</a></span></p>
 </div></footer>
-<script src="core.js?v=56"></script>
+<script src="core.js?v=57"></script>
 <script src="osm.js"></script>
 <script>Osm.ready.then(on=>{document.getElementById('sent').hidden=!on})</script>
 <script>try{for(const k of Object.keys(localStorage))if(k==='cwa-key'||k==='cwa-count'||k.startsWith('cwa-f-'))localStorage.removeItem(k)}catch{}</script>
@@ -227,10 +227,10 @@ function render(keep){
   $('alt').hidden=!n.list.some(x=>x.p.cat==='Mountain'&&x.d<=5);
   draw(a,mp,own.map(x=>x[0]),keep);
 }
-/* 縮圖：查詢點、最近3個預報點(鄉鎮和景點一起算)、所在鄉鎮的預報點 */
+/* 縮圖：查詢點、最近3個預報點(鄉鎮和景點一起算)、最近的鄉鎮、所在鄉鎮的預報點 */
 function onMap(a){
   const all=[...D.P,...D.T].map(p=>({p,d:D.km(a.lat,a.lon,p.lat,p.lon)})).sort((x,y)=>x.d-y.d||(x.p===a?-1:y.p===a?1:0)),top=all.slice(0,3);
-  for(const[i]of D.townsOf(a))if(!top.some(x=>x.p===D.T[i]))top.push(all.find(x=>x.p===D.T[i]));
+  for(const t of[D.nearTown(a),...D.townsOf(a).map(x=>D.T[x[0]])])if(!top.some(x=>x.p===t))top.push(all.find(x=>x.p===t));
   return top;
 }
 const mx=l=>(l+180)/360,my=l=>{const s=Math.sin(l*Math.PI/180);return.5-Math.log((1+s)/(1-s))/(4*Math.PI)};
@@ -328,8 +328,8 @@ function paint(){
     const G=r.g.map(g=>g.map(p=>[X(p[0]),Y(p[1])])),inn=[],mx=(x0+x1)/2,my=(y0+y1)/2;for(let i=1;i<10;i++)for(let j=1;j<10;j++){const x=x0+(x1-x0)*i/10,y=y0+(y1-y0)*j/10;if(G.some(g=>D.inRing(y,x,g)))inn.push([x,y,Math.hypot(x-mx,y-my)])}
     inn.sort((m,n)=>m[2]-n[2]);labs.push({r,inn,n:(x1-x0)*(y1-y0)})}
   labs.sort((m,n)=>m.n-n.n);
-  for(const o of labs){o.L=[o.r.code];o.b=slot(o,o.L);if(o.b)box.push(o.b)}
-  for(const o of labs){if(!o.r.name)continue;const k=box.indexOf(o.b),L=[o.r.code,o.r.name];if(k>=0)box.splice(k,1);const b=slot(o,L);if(b){o.b=b;o.L=L}if(o.b)box.push(o.b)}
+  for(const o of labs){o.L=[o.r.code||o.r.name];o.b=slot(o,o.L);if(o.b)box.push(o.b)}
+  for(const o of labs){if(!o.r.code||!o.r.name)continue;const k=box.indexOf(o.b),L=[o.r.code,o.r.name];if(k>=0)box.splice(k,1);const b=slot(o,L);if(b){o.b=b;o.L=L}if(o.b)box.push(o.b)}
   for(const{b,L}of labs)if(b)L.forEach((t,i)=>{texts+=`<text x="${(b[0]+b[2])/2}" y="${b[1]+14+i*15}" text-anchor="middle" font-size="13" font-weight="700" fill="#b3005f" stroke="#fff" stroke-width="4.5" stroke-linejoin="round" paint-order="stroke">${esc(t)}</text>`});
   /* 可以點的範圍：數字約44x44，旁邊有別的點時縮小；名稱整塊都能點 */
   const gap=(m,b)=>Math.max(b[0]-m.bx,m.bx-b[2],b[1]-m.by,m.by-b[3],0);
@@ -526,7 +526,7 @@ function locate(ask){
 }
 $('here').hidden=!navigator.geolocation;$('here').onclick=()=>{$('q').blur();locate(true);scrollTo({top:0})};
 /* 每次改版就換這個數字和上面core.js的數字，舊的快取才不會和新網頁混用 */
-const get=f=>fetch(f+'?v=56').then(r=>{if(!r.ok)throw 0;return r.json()});
+const get=f=>fetch(f+'?v=57').then(r=>{if(!r.ok)throw 0;return r.json()});
 Promise.all([...['towns','places','villages','bounds'].map(n=>get(n+'.json')),[],get('sites.json').catch(()=>[]),get('sites.lock.json').catch(()=>null),get('areas.json').catch(()=>[])]).then(async x=>{
   D=Core.build(...x);D.addAreas(x[7]);await useLock(x[6]);drawCats();
   const go=d=>{const q=pending||d?.q;if(q)search(q);else locate()};

@@ -126,7 +126,7 @@ footer a{color:inherit}
 <p>個人製作，非中央氣象署網站，預報以中央氣象署頁面為準。</p>
 <p><a href="sources.html">資料來源</a>：中央氣象署、國土測繪中心<span id="sent">、© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap貢獻者</a></span></p>
 </div></footer>
-<script src="core.js?v=52"></script>
+<script src="core.js?v=53"></script>
 <script src="osm.js"></script>
 <script>Osm.ready.then(on=>{document.getElementById('sent').hidden=!on})</script>
 <script>try{for(const k of Object.keys(localStorage))if(k==='cwa-key'||k==='cwa-count'||k.startsWith('cwa-f-'))localStorage.removeItem(k)}catch{}</script>
@@ -322,6 +322,11 @@ function paint(){
     texts+=`<text x="${tx}" y="${q[1]+14}" font-size="14" font-weight="700" fill="var(${c})" ${st}>${esc(t)}</text><text x="${tx}" y="${q[1]+29}" font-size="13" fill="var(${c})" ${st}>${esc(u)}</text>`;return q};
   put(rx,ry,a.kind==='point'&&!a.picked&&!a.here?'這個座標':label(a),(a.picked?`${a.lat.toFixed(4)}, ${a.lon.toFixed(4)}`:a.here?'':a.code||'查詢位置')+(qin?'':a.here?'在圖外':'，在圖外'),17,'--ink');M.q=[rx,ry];grip.setAttribute('cx',rx.toFixed(1));grip.setAttribute('cy',ry.toFixed(1));
   for(const m of N)m.q=put(m.bx,m.by,m.t,m.u,15,'--main');
+  /* 潛勢區編號：範圍夠大才標；查的那一處名稱已經在查詢點旁邊 */
+  for(const r of D.A){if(r===a.r)continue;const x0=Math.max(0,X(r.box[0])),x1=Math.min(W,X(r.box[2])),y0=Math.max(0,Y(r.box[3])),y1=Math.min(H,Y(r.box[1]));if(x1-x0<8||y1-y0<8||Math.max(X(r.box[2])-X(r.box[0]),Y(r.box[1])-Y(r.box[3]))<44)continue;
+    const L=[r.code,r.name].filter(Boolean),w=Math.max(...L.map(t=>[...t].reduce((n,c)=>n+(c>'\u2e80'?13:7.8),0)))+6,h=L.length*15+4,mx0=(x0+x1)/2,my0=(y0+y1)/2;
+    const q=best([[0,0],[0,(y0-y1)/4],[0,(y1-y0)/4],[(x1-x0)/2+w/2+4,0],[(x0-x1)/2-w/2-4,0],[0,(y0-y1)/2-h/2-4],[0,(y1-y0)/2+h/2+4]].map(([u,v])=>[mx0+u-w/2,my0+v-h/2,mx0+u+w/2,my0+v+h/2]));box.push(q);
+    L.forEach((t,i)=>{texts+=`<text x="${(q[0]+q[2])/2}" y="${q[1]+14+i*15}" text-anchor="middle" font-size="13" font-weight="700" fill="#b3005f" stroke="#fff" stroke-width="4.5" stroke-linejoin="round" paint-order="stroke">${esc(t)}</text>`})}
   /* 可以點的範圍：數字約44x44，旁邊有別的點時縮小；名稱整塊都能點 */
   const gap=(m,b)=>Math.max(b[0]-m.bx,m.bx-b[2],b[1]-m.by,m.by-b[3],0);
   N.forEach((m,i)=>{const h=Math.max(12,Math.min(22,gap(m,[rx-14,ry-14,rx+14,ry+14]),...N.filter(o=>o!==m).flatMap(o=>[Math.max(Math.abs(o.bx-m.bx),Math.abs(o.by-m.by))/2,gap(m,o.q)])));
@@ -517,7 +522,7 @@ function locate(ask){
 }
 $('here').hidden=!navigator.geolocation;$('here').onclick=()=>{$('q').blur();locate(true);scrollTo({top:0})};
 /* 每次改版就換這個數字和上面core.js的數字，舊的快取才不會和新網頁混用 */
-const get=f=>fetch(f+'?v=52').then(r=>{if(!r.ok)throw 0;return r.json()});
+const get=f=>fetch(f+'?v=53').then(r=>{if(!r.ok)throw 0;return r.json()});
 Promise.all([...['towns','places','villages','bounds'].map(n=>get(n+'.json')),[],get('sites.json').catch(()=>[]),get('sites.lock.json').catch(()=>null),get('areas.json').catch(()=>[])]).then(async x=>{
   D=Core.build(...x);D.addAreas(x[7]);await useLock(x[6]);drawCats();
   const go=d=>{const q=pending||d?.q;if(q)search(q);else locate()};

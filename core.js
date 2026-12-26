@@ -21,7 +21,7 @@
     const P = places.map(p => ({ kind: 'place', id: p[0], cat: p[1], town: p[2], name: p[3], short: p[4], route: p[5], lat: p[6], lon: p[7], alt: p[8], doubt: p[9], url: `${BASE}L/${p[1]}/${p[1]}.html?PID=${p[0]}` }));
     const V = villages.map(v => ({ kind: 'village', name: v[0], town: v[1], lat: v[2], lon: v[3] }));
     const X = (extra || []).map(e => ({ kind: 'spot', name: e[0], lat: e[1], lon: e[2] }));
-    const site = s => ({ kind: 'site', name: s[0], cls: s[1], lat: s[2], lon: s[3] }), S = (sites || []).map(site); // 大規模崩塌場址，座標是範圍的中心點
+    const site = s => ({ kind: 'site', name: s[0], cls: s[1], lat: s[2], lon: s[3], br: s[4] }), S = (sites || []).map(site); // 大規模崩塌場址，座標是範圍的中心點
     const B = []; // 每個鄉鎮的環，經緯度
     for (const [i, rs] of bounds) B[i] = rs.map(r => { const o = []; let x = 0, y = 0; for (let k = 0; k < r.length; k += 2) { x += r[k]; y += r[k + 1]; o.push([x / 1e4, y / 1e4]); } return o; });
     const box = B.map(rs => { let a = 999, b = 999, c = -999, d = -999; for (const r of rs) for (const [x, y] of r) { if (x < a) a = x; if (x > c) c = x; if (y < b) b = y; if (y > d) d = y; } return [a, b, c, d]; });
@@ -119,6 +119,6 @@
     const addSites = L => { for (const s of L) { const e = site(s); e.keys = keysOf(e); S.push(e); } };
     return { T, P, V, S, addSites, B, box, COUNTY, find, nearest, townsOf, townsAt, km };
   }
-  root.Core = { build, SITE: ['防災警戒', '優先', '關注'], CAT, LEISURE, SEA, norm, clean, CLOSE, NEAR };
+  root.Core = { build, SITE: ['防災警戒', '優先', '關注'], BRANCH: ['新竹', '臺中', '南投', '嘉義', '屏東', '臺東', '花蓮', '宜蘭'].map(x => x + '分署'), CAT, LEISURE, SEA, norm, clean, CLOSE, NEAR };
   if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof window !== 'undefined' ? window : globalThis);

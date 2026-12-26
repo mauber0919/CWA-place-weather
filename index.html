@@ -411,8 +411,8 @@ function browseTowns(only){
 }
 const LOCK='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" role="img" aria-label="要密碼"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 function browseSites(n){
-  mark('site'+n);const by=new Map();for(const s of D.S)if(s.cls===n){const k=s.name.split('-')[0];if(!by.has(k))by.set(k,[]);by.get(k).push(s)}
-  $('list').innerHTML=by.size?[...by].map(([k,v])=>`<h3>${esc(k)}</h3><div class="chips">${v.map(s=>`<button type="button" data-q="${esc(s.name)}">${esc(s.name)}</button>`).join('')}</div>`).join('')
+  mark('site'+n);const by=Core.BRANCH.map((k,i)=>[k,D.S.filter(s=>s.cls===n&&s.br===i)]).filter(x=>x[1].length);
+  $('list').innerHTML=by.length?by.map(([k,v])=>`<h3>${esc(k)}</h3><div class="chips">${v.map(s=>`<button type="button" data-q="${esc(s.name)}">${esc(s.name)}</button>`).join('')}</div>`).join('')
     :`<form id="unlock" data-n="${n}"><input id="pw" type="password" autocomplete="current-password" aria-label="密碼" placeholder="密碼"><button>開啟</button></form><p id="pwSay" aria-live="polite"></p>`;
 }
 /* 上鎖的場址：sites.lock.json是用密碼加密的清單(PBKDF2-SHA256、AES-GCM)，在瀏覽器裡解開。記住的是解密金鑰，不是密碼；換密碼後要重新輸入 */

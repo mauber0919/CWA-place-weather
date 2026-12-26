@@ -48,6 +48,7 @@ body:has(#mapbox[hidden]) #say:empty{min-height:0}
 #base{position:absolute;top:8px;left:8px;display:flex;padding:3px;border-radius:12px;background:#fff;box-shadow:0 1px 5px #0000004d}
 #base button{min-width:50px;height:38px;padding:0 9px;border-radius:9px;background:none;font-size:15px;font-weight:600;touch-action:manipulation}
 #base button[aria-pressed=true]{background:var(--main);color:#fff}
+#area{position:absolute;top:60px;left:8px;display:flex;align-items:center;gap:5px;height:44px;padding:0 12px 0 9px;border-radius:12px;background:#fff;box-shadow:0 1px 5px #0000004d;font-size:15px;font-weight:600;touch-action:manipulation}#area[hidden]{display:none}
 #attr{position:absolute;right:0;bottom:0;margin:0;padding:1px 9px 2px 8px;border-radius:9px 0 16px 0;background:#ffffffd9;color:#3c3c42;font-size:11px;line-height:1.5;pointer-events:none}
 #zoom{position:absolute;top:8px;right:8px;display:grid;border-radius:12px;overflow:hidden;box-shadow:0 1px 5px #0000004d}
 #zoom button{width:44px;height:44px;padding:0;background:#fff;color:var(--main);display:grid;place-items:center}
@@ -109,7 +110,7 @@ footer a{color:inherit}
 <div id="recent" class="chips"></div>
 </div></header>
 <main>
-<div id="mapbox" hidden><svg id="map" role="group" aria-label="附近預報點地圖"></svg><div id="base" role="group" aria-label="底圖"><button type="button" data-base="map" aria-pressed="true">地圖</button><button type="button" data-base="photo" aria-pressed="false">影像</button></div><p id="attr" hidden></p><div id="zoom"><button type="button" id="zin" aria-label="放大地圖"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button><button type="button" id="zout" aria-label="縮小地圖"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16"/></svg></button><button type="button" id="zhome" aria-label="回到起始畫面"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/></svg></button></div></div>
+<div id="mapbox" hidden><svg id="map" role="group" aria-label="附近預報點地圖"></svg><div id="base" role="group" aria-label="底圖"><button type="button" data-base="map" aria-pressed="true">地圖</button><button type="button" data-base="photo" aria-pressed="false">影像</button></div><button type="button" id="area" aria-label="放大到潛勢區範圍" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="#e6007e33" stroke="#e6007e" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l8-6 9 5-2 11-11 1z"/></svg>範圍</button><p id="attr" hidden></p><div id="zoom"><button type="button" id="zin" aria-label="放大地圖"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button><button type="button" id="zout" aria-label="縮小地圖"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16"/></svg></button><button type="button" id="zhome" aria-label="回到起始畫面"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/></svg></button></div></div>
 <div class="in">
 <p id="cap" class="note" hidden></p>
 <div id="miss" class="warn" hidden></div>
@@ -125,7 +126,7 @@ footer a{color:inherit}
 <p>個人製作，非中央氣象署網站，預報以中央氣象署頁面為準。</p>
 <p><a href="sources.html">資料來源</a>：中央氣象署、國土測繪中心<span id="sent">、© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap貢獻者</a></span></p>
 </div></footer>
-<script src="core.js?v=51"></script>
+<script src="core.js?v=52"></script>
 <script src="osm.js"></script>
 <script>Osm.ready.then(on=>{document.getElementById('sent').hidden=!on})</script>
 <script>try{for(const k of Object.keys(localStorage))if(k==='cwa-key'||k==='cwa-count'||k.startsWith('cwa-f-'))localStorage.removeItem(k)}catch{}</script>
@@ -246,7 +247,7 @@ const ZMIN=7;
 /* 可以點的透明層：重畫時沿用同一批元素，手指按著也不會斷 */
 const pinsHTML=pts=>pts.map((x,i)=>`<a href="${esc(x.p.url)}" target="_blank" rel="noopener" draggable="false" aria-label="${esc(`${i+1} ${x.p.kind==='town'?x.p.name:pname(x.p)+'，'+Core.CAT[x.p.cat]}，${dist(x.d)}，開氣象署預報`)}"><rect rx="6"/><rect rx="6"/></a>`).join('');
 function draw(a,pts,tw,keep){
-  const b=$('mapbox'),s=$('map'),base=BASEMAPS[baseName];b.hidden=false;
+  const b=$('mapbox'),s=$('map'),base=BASEMAPS[baseName];b.hidden=false;$('area').hidden=!a.r;
   s.setAttribute('aria-label',`${label(a)}和附近預報點：`+pts.map((x,i)=>`${i+1} ${x.p.kind==='town'?x.p.name:pname(x.p)} ${dist(x.d)}`).join('，'));
   if(keep&&M){Object.assign(M,{a,pts,tw,live:false});s.querySelector('#pins').innerHTML=pinsHTML(pts);$('cap').hidden=false;caption();paint();return} // 畫面範圍不動，只換點
   const W=Math.max(320,b.clientWidth),H=Math.round(Math.max(190,Math.min(400,Math.max(300,W*.62),innerHeight*.55)));
@@ -295,9 +296,13 @@ function paint(){
   const edge=(px,py)=>{const dx=px-ox,dy=py-oy,t=Math.min(...[dx>0?(W-24-ox)/dx:dx<0?(24-ox)/dx:9,dy>0?(H-24-oy)/dy:dy<0?(24-oy)/dy:9]);return[ox+dx*t,oy+dy*t]};
   const[rx,ry]=qin?[qx,qy]:edge(qx,qy);
   const bar=[.05,.1,.2,.5,1,2,5,10,20,50,100].filter(k=>k*km1*S<=W*.3).pop()||.05,bl=bar*km1*S;
-  const box=[[rx-16,ry-16,rx+16,ry+16],[0,H-34,bl+32,H],[W-56,0,W,152],[0,0,122,56],[W-118,H-20,W,H]];
+  const box=[[rx-16,ry-16,rx+16,ry+16],[0,H-34,bl+32,H],[W-56,0,W,152],[0,0,122,56],[W-118,H-20,W,H]];if(a.r)box.push([0,56,96,108]);
   const hit=b=>box.reduce((n,c)=>n+Math.max(0,Math.min(b[2],c[2])-Math.max(b[0],c[0]))*Math.max(0,Math.min(b[3],c[3])-Math.max(b[1],c[1])),0)+80*(Math.max(0,4-b[0])+Math.max(0,b[2]-W+4)+Math.max(0,4-b[1])+Math.max(0,b[3]-H+4));
   const best=L=>L.reduce((m,b)=>{const h=hit(b);return h<m[0]?[h,b]:m},[1e9,L[0]])[1];
+  /* 大規模崩塌潛勢區的範圍，畫在線和標記下面；查的那一處線比較粗 */
+  let areas='';for(const r of[...D.A.filter(r=>r!==a.r),a.r]){if(!r||X(r.box[0])>W||X(r.box[2])<0||Y(r.box[3])>H||Y(r.box[1])<0)continue;
+    const w=r===a.r?3.4:X(r.box[2])-X(r.box[0])<20?1.6:2.4,d=r.g.map(o=>'M'+o.map(p=>X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('L')+'Z').join('');
+    areas+=`<path d="${d}" fill="#e6007e" fill-opacity=".2" stroke="#fff" stroke-width="${w+2.6}" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#e6007e" stroke-width="${w}" stroke-linejoin="round"/>`}
   let lines='',marks='',texts='';
   const N=pts.map((x,i)=>{
     const px=X(x.p.lon),py=Y(x.p.lat),out=px<12||px>W-12||py<12||py>H-12;let bx=px,by=py;if(out)[bx,by]=edge(px,py);
@@ -315,13 +320,13 @@ function paint(){
     const q=best([[bx+r,by-h/2,bx+r+w,by+h/2],[bx-r-w,by-h/2,bx-r,by+h/2],[bx-w/2,by-r-h,bx+w/2,by-r],[bx-w/2,by+r,bx+w/2,by+r+h],[bx+r*.7,by-r-h+8,bx+r*.7+w,by-r+8],[bx-r*.7-w,by+r-8,bx-r*.7,by+r+h-8],[bx+r*.7,by+r-8,bx+r*.7+w,by+r+h-8],[bx-r*.7-w,by-r-h+8,bx-r*.7,by-r+8]]);box.push(q);
     const left=q[2]<=bx,mid=q[0]<bx&&q[2]>bx,tx=mid?(q[0]+q[2])/2:left?q[2]-2:q[0]+2,st=`text-anchor="${mid?'middle':left?'end':'start'}" stroke="var(--land)" stroke-width="5" stroke-linejoin="round" paint-order="stroke"`;
     texts+=`<text x="${tx}" y="${q[1]+14}" font-size="14" font-weight="700" fill="var(${c})" ${st}>${esc(t)}</text><text x="${tx}" y="${q[1]+29}" font-size="13" fill="var(${c})" ${st}>${esc(u)}</text>`;return q};
-  put(rx,ry,a.kind==='point'&&!a.picked&&!a.here?'這個座標':label(a),(a.picked?`${a.lat.toFixed(4)}, ${a.lon.toFixed(4)}`:a.here?'':'查詢位置')+(qin?'':a.here?'在圖外':'，在圖外'),17,'--ink');M.q=[rx,ry];grip.setAttribute('cx',rx.toFixed(1));grip.setAttribute('cy',ry.toFixed(1));
+  put(rx,ry,a.kind==='point'&&!a.picked&&!a.here?'這個座標':label(a),(a.picked?`${a.lat.toFixed(4)}, ${a.lon.toFixed(4)}`:a.here?'':a.code||'查詢位置')+(qin?'':a.here?'在圖外':'，在圖外'),17,'--ink');M.q=[rx,ry];grip.setAttribute('cx',rx.toFixed(1));grip.setAttribute('cy',ry.toFixed(1));
   for(const m of N)m.q=put(m.bx,m.by,m.t,m.u,15,'--main');
   /* 可以點的範圍：數字約44x44，旁邊有別的點時縮小；名稱整塊都能點 */
   const gap=(m,b)=>Math.max(b[0]-m.bx,m.bx-b[2],b[1]-m.by,m.by-b[3],0);
   N.forEach((m,i)=>{const h=Math.max(12,Math.min(22,gap(m,[rx-14,ry-14,rx+14,ry+14]),...N.filter(o=>o!==m).flatMap(o=>[Math.max(Math.abs(o.bx-m.bx),Math.abs(o.by-m.by))/2,gap(m,o.q)])));
     const[u,v]=pins.children[i].children;for(const[el,b]of[[u,m.q],[v,[m.bx-h,m.by-h,m.bx+h,m.by+h]]])for(const[k,n]of[['x',b[0]],['y',b[1]],['width',b[2]-b[0]],['height',b[3]-b[1]]])el.setAttribute(k,n.toFixed(1))});
-  over.innerHTML=lines+marks+`<circle cx="${rx}" cy="${ry}" r="14.5" fill="var(--ink)" stroke="#fff" stroke-width="3"/><circle cx="${rx}" cy="${ry}" r="5" fill="#fff"/>`+texts
+  over.innerHTML=areas+lines+marks+`<circle cx="${rx}" cy="${ry}" r="14.5" fill="var(--ink)" stroke="#fff" stroke-width="3"/><circle cx="${rx}" cy="${ry}" r="5" fill="#fff"/>`+texts
     +`<path d="M14 ${H-14}v5h${bl}v-5" fill="none" stroke="var(--land)" stroke-width="5"/><path d="M14 ${H-14}v5h${bl}v-5" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="${14+bl/2}" y="${H-15}" text-anchor="middle" font-size="13" fill="var(--ink)" stroke="var(--land)" stroke-width="4" paint-order="stroke">${bar<1?bar*1000+'公尺':bar+'公里'}</text>`;
   $('zin').disabled=z>=M.zmax-.01;$('zout').disabled=z<=ZMIN+.01;$('zhome').disabled=!cur?.picked&&Math.abs(z-M.home.z)<.01&&Math.hypot(cx-M.home.cx,cy-M.home.cy)*S<1;
 }
@@ -349,6 +354,7 @@ function unpick(){const o=cur.orig;cur=o.cur;sel=o.sel;all=o.all;lastMiss=o.last
   const zoom=(d,px=M.W/2,py=M.H/2)=>glide({z:Math.max(ZMIN,Math.min(M.zmax,M.z+d)),pin:[...world(px,py),px,py]});
   const btn=d=>{const q=mine();if(!q)return zoom(d);const z=Math.max(ZMIN,Math.min(M.zmax,M.z+d)),S=256*2**z;glide({z,cx:mx(M.a.lon)-(q[0]-M.W/2)/S,cy:my(M.a.lat)-(q[1]-M.H/2)/S})};
   $('zin').onclick=()=>btn(1);$('zout').onclick=()=>btn(-1);$('zhome').onclick=()=>cur.picked?unpick():glide(M.home);
+  $('area').onclick=()=>{const b=M.a.r?.box;if(!b)return;const x0=mx(b[0]),x1=mx(b[2]),y0=my(b[3]),y1=my(b[1]);glide({cx:(x0+x1)/2,cy:(y0+y1)/2,z:Math.min(M.zmax,Math.log2(Math.min((M.W-150)/(x1-x0),(M.H-110)/(y1-y0))/256))})};
   s.addEventListener('dblclick',e=>{e.preventDefault();cancel();if(!e.target.closest('a'))zoom(1,...at(e.clientX,e.clientY))});
   s.addEventListener('wheel',e=>{const d=-e.deltaY*(e.deltaMode?.05:e.ctrlKey?.01:.0025);if(!d||(d>0?M.z>=M.zmax:M.z<=ZMIN))return;e.preventDefault();cancel();cancelAnimationFrame(anim);const p=at(e.clientX,e.clientY);pin(...world(...p),...p,M.z+Math.max(-.6,Math.min(.6,d)));soon(true)},{passive:false});
   /* 滑鼠拖曳、單指移動、兩指縮放。moved：這次是在移動地圖，放開時不開連結 */
@@ -421,7 +427,7 @@ function browseTowns(only){
 const LOCK='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" role="img" aria-label="要密碼"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 function browseSites(n){
   mark('site'+n);const by=Core.BRANCH.map((k,i)=>[k,D.S.filter(s=>s.cls===n&&s.br===i)]).filter(x=>x[1].length);
-  $('list').innerHTML=by.length?by.map(([k,v])=>`<h3>${esc(k)}</h3><div class="chips">${v.map(s=>`<button type="button" data-q="${esc(s.name)}">${esc(s.name)}</button>`).join('')}</div>`).join('')
+  $('list').innerHTML=by.length?by.map(([k,v])=>`<h3>${esc(k)}</h3><div class="chips">${v.map(s=>`<button type="button" data-q="${esc(s.name)}">${esc(s.name+(s.code?`(${s.code})`:''))}</button>`).join('')}</div>`).join('')
     :`<form id="unlock" data-n="${n}"><input id="pw" type="password" autocomplete="current-password" aria-label="密碼" placeholder="密碼"><button>開啟</button></form><p id="pwSay" aria-live="polite"></p>`;
 }
 /* 上鎖的場址：sites.lock.json是用密碼加密的清單(PBKDF2-SHA256、AES-GCM)，在瀏覽器裡解開。記住的是解密金鑰，不是密碼；換密碼後要重新輸入 */
@@ -511,9 +517,9 @@ function locate(ask){
 }
 $('here').hidden=!navigator.geolocation;$('here').onclick=()=>{$('q').blur();locate(true);scrollTo({top:0})};
 /* 每次改版就換這個數字和上面core.js的數字，舊的快取才不會和新網頁混用 */
-const get=f=>fetch(f+'?v=51').then(r=>{if(!r.ok)throw 0;return r.json()});
-Promise.all([...['towns','places','villages','bounds'].map(n=>get(n+'.json')),[],get('sites.json').catch(()=>[]),get('sites.lock.json').catch(()=>null)]).then(async x=>{
-  D=Core.build(...x);await useLock(x[6]);drawCats();
+const get=f=>fetch(f+'?v=52').then(r=>{if(!r.ok)throw 0;return r.json()});
+Promise.all([...['towns','places','villages','bounds'].map(n=>get(n+'.json')),[],get('sites.json').catch(()=>[]),get('sites.lock.json').catch(()=>null),get('areas.json').catch(()=>[])]).then(async x=>{
+  D=Core.build(...x);D.addAreas(x[7]);await useLock(x[6]);drawCats();
   const go=d=>{const q=pending||d?.q;if(q)search(q);else locate()};
   self.claude?.hot?.ready?self.claude.hot.ready(go):go(self.claude?.hot?.data);
 }).catch(()=>{$('say').textContent='地點資料沒有載入。請檢查網路後重新整理。'});

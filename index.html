@@ -126,7 +126,7 @@ footer a{color:inherit}
 <p>個人製作，非中央氣象署網站，預報以中央氣象署頁面為準。</p>
 <p><a href="sources.html">資料來源</a>：中央氣象署、國土測繪中心<span id="sent">、© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap貢獻者</a></span></p>
 </div></footer>
-<script src="core.js?v=63"></script>
+<script src="core.js?v=64"></script>
 <script src="osm.js"></script>
 <script>Osm.ready.then(on=>{document.getElementById('sent').hidden=!on})</script>
 <script>try{for(const k of Object.keys(localStorage))if(k==='cwa-key'||k==='cwa-count'||k.startsWith('cwa-f-'))localStorage.removeItem(k)}catch{}</script>
@@ -269,7 +269,7 @@ function draw(a,pts,tw,keep){
 function caption(){
   const lost=M.base&&!M.ok&&M.bad.size&&![...M.tiles.values()].some(t=>!t.done);
   $('attr').hidden=!M.base||!!lost;if(M.base)$('attr').textContent=M.base.name;
-  $('cap').innerHTML='<b class="up"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>每天5:30、11:30、17:30、23:30更新</b>點擊數字或名稱開預報，點地圖可移動查詢位置'+(lost?'<small>底圖暫時讀不到，先用鄉鎮界線代替。</small>':'');
+  $('cap').innerHTML='<b class="up"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>每天5:30、11:30、17:30、23:30更新</b>點數字看預報，點地圖換位置'+(lost?'<small>底圖暫時讀不到，先用鄉鎮界線代替。</small>':'');
 }
 /* 圖磚：只載入看得到的；縮放時先把舊圖磚拉大縮小，停下來再換成合適的一層 */
 function tiles(S){
@@ -542,7 +542,7 @@ function locate(ask){
 }
 $('here').hidden=!navigator.geolocation;$('here').onclick=()=>{$('q').blur();locate(true);scrollTo({top:0})};
 /* 每次改版就換這個數字和上面core.js的數字，舊的快取才不會和新網頁混用 */
-const get=f=>fetch(f+'?v=63').then(r=>{if(!r.ok)throw 0;return r.json()});
+const get=f=>fetch(f+'?v=64').then(r=>{if(!r.ok)throw 0;return r.json()});
 Promise.all([...['towns','places','villages','bounds'].map(n=>get(n+'.json')),[],get('sites.json').catch(()=>[]),get('sites.lock.json').catch(()=>null),get('areas.json').catch(()=>[])]).then(async x=>{
   D=Core.build(...x);D.addAreas(x[7]);await useLock(x[6]);drawCats();
   const go=d=>{const q=pending||d?.q;if(q)search(q);else locate()};

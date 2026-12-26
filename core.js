@@ -4,7 +4,7 @@
   const LEISURE = ['Biking', 'River', 'Mountain', 'StarView', 'Airport', 'Ballpark', 'NatPark', 'NatScenic', 'NatForest', 'Farm', 'Reservoir'];
   const SEA = ['Beach', 'Port', 'Harbors', 'Fishing', 'Surfing', 'Snorkeling'];
   const BASE = 'https://www.cwa.gov.tw/V8/C/';
-  const CLOSE = 5, NEAR = 15, BORDER = 1; // 公里：很近、附近、離界線多近要列隔壁鄉鎮
+  const CLOSE = 5, BORDER = 1; // 公里：附近景點、離界線多近要列隔壁鄉鎮
 
   const norm = s => String(s).normalize('NFKC').toUpperCase().replace(/台/g, '臺').replace(/恒/g, '恆').replace(/峨嵋/g, '峨眉').replace(/歧頭/g, '岐頭')
     .replace(/[\s,，.。、!！?？:：;；'"「」『』()\/\-~～]/g, '');
@@ -62,12 +62,10 @@
       const hit = d.filter(x => x[1] === 0 || x[1] <= BORDER);
       return hit.length ? hit : [d[0]];
     }
-    /* 預報點：5公里內有就列這些，沒有就列15公里內全部，再沒有就列最近3個 */
+    /* 附近景點：2格以內(QPF網格一格約2.5公里，共5公里)；沒有就列最近1個 */
     function nearest(lat, lon) {
-      const s = P.map(p => ({ p, d: km(lat, lon, p.lat, p.lon) })).sort((a, b) => a.d - b.d);
-      const c = s.filter(x => x.d <= CLOSE); if (c.length) return { rule: 'close', list: c };
-      const n = s.filter(x => x.d <= NEAR); if (n.length) return { rule: 'near', list: n };
-      return { rule: 'far', list: s.slice(0, 3) };
+      const s = P.map(p => ({ p, d: km(lat, lon, p.lat, p.lon) })).sort((a, b) => a.d - b.d), c = s.filter(x => x.d <= CLOSE);
+      return c.length ? { rule: 'close', list: c } : { rule: 'far', list: s.slice(0, 1) };
     }
     /* 某個地點要給哪些鄉鎮：景點用查核過的鄉鎮，在交界上的兩個都給；其他地點用座標判斷 */
     function townsOf(a) {
@@ -127,6 +125,6 @@
     const addSites = L => { for (const s of L) { const e = site(s); e.keys = keysOf(e); S.push(e); if (e.r) { e.r.name = e.name; A.push(e.r); } } };
     return { T, P, V, S, A, addAreas, addSites, B, box, COUNTY, inRing, find, nearest, nearTown, townsOf, townsAt, km };
   }
-  root.Core = { build, SITE: ['防災警戒', '優先', '關注'], BRANCH: ['新竹', '臺中', '南投', '嘉義', '屏東', '臺東', '花蓮', '宜蘭'].map(x => x + '分署'), CAT, LEISURE, SEA, norm, clean, CLOSE, NEAR };
+  root.Core = { build, SITE: ['防災警戒', '優先', '關注'], BRANCH: ['新竹', '臺中', '南投', '嘉義', '屏東', '臺東', '花蓮', '宜蘭'].map(x => x + '分署'), CAT, LEISURE, SEA, norm, clean, CLOSE };
   if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof window !== 'undefined' ? window : globalThis);

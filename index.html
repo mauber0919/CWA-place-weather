@@ -126,7 +126,7 @@ footer a{color:inherit}
 <p>個人製作，非中央氣象署網站，預報以中央氣象署頁面為準。</p>
 <p><a href="sources.html">資料來源</a>：中央氣象署、國土測繪中心<span id="sent">、© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap貢獻者</a></span></p>
 </div></footer>
-<script src="core.js?v=61"></script>
+<script src="core.js?v=62"></script>
 <script src="osm.js"></script>
 <script>Osm.ready.then(on=>{document.getElementById('sent').hidden=!on})</script>
 <script>try{for(const k of Object.keys(localStorage))if(k==='cwa-key'||k==='cwa-count'||k.startsWith('cwa-f-'))localStorage.removeItem(k)}catch{}</script>
@@ -139,6 +139,8 @@ const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 let D=null,cur=null,sel=0,all=false,lastMiss='',recent=store.get('recent',[]),mine=store.get('mine',[]),pending='';
 const dist=d=>d<.05?'就在這裡':d<10?d.toFixed(1)+'公里':Math.round(d)+'公里';
+/* 地圖上的短名稱：去掉開頭的國家公園和國家風景區，只剩管理處、籌備處的不縮；清單寫全名 */
+const brief=n=>n.replace(/^.*國家風景區\((.+)\)$/,'$1').replace(/^.+?國家(自然)?公園(?!(管理處|籌備處))(?=.{2})/,'');
 const pname=p=>p.route&&/縣$/.test(p.name)?p.route:p.name;
 const label=a=>a.kind==='town'?a.county+a.name:a.kind==='village'?D.T[a.town].county+D.T[a.town].name+a.name:a.kind==='place'?pname(a):a.name;
 const townName=a=>D.townsOf(a).slice(0,1).map(([i])=>D.T[i].county+D.T[i].name)[0];
@@ -314,13 +316,13 @@ function paint(){
     if(!out&&Math.hypot(bx-px,by-py)>1)lines+=`<line x1="${px}" y1="${py}" x2="${bx}" y2="${by}" stroke="var(--ink)" stroke-width="1"/><circle cx="${px}" cy="${py}" r="3.5" fill="var(--ink)"/>`;
     const tn=x.p.kind==='town'; // 鄉鎮：綠底方塊；景點：白底綠圈
     marks+=(tn?`<rect x="${bx-12}" y="${by-12}" width="24" height="24" rx="7" fill="var(--main)" stroke="#fff" stroke-width="2"/>`:`<circle cx="${bx}" cy="${by}" r="13" fill="#fff"/><circle cx="${bx}" cy="${by}" r="11" fill="#fff" stroke="var(--main)" stroke-width="2.5"/>`)+`<text x="${bx}" y="${by+4.8}" text-anchor="middle" font-size="13.5" font-weight="700" fill="${tn?'#fff':'var(--main)'}">${i+1}</text>`;
-    return{bx,by,t:(x.p.kind==='town'?x.p.name:pname(x.p)).replace(/^.*國家風景區\((.+)\)$/,'$1'),u:where(a,x.p,M.live?D.km(a.lat,a.lon,x.p.lat,x.p.lon):x.d)+(out&&!moved?'，在圖外':'')}});
+    return{bx,by,t:x.p.kind==='town'?x.p.name:brief(pname(x.p)),u:where(a,x.p,M.live?D.km(a.lat,a.lon,x.p.lat,x.p.lon):x.d)+(out&&!moved?'，在圖外':'')}});
   /* 名稱的位置：先照順序放；有重疊就換順序、再省略「在圖外」試試，取重疊最少的 */
   const spots=({bx,by,r},w,h)=>[[bx+r,by-h/2],[bx-r-w,by-h/2],[bx-w/2,by-r-h],[bx-w/2,by+r],[bx+r*.7,by-r-h+8],[bx-r*.7-w,by+r-8],[bx+r*.7,by+r-8],[bx-r*.7-w,by-r-h+8],
     ...[14,-14,24,-24].flatMap(v=>[[bx+r,by-h/2+v],[bx-r-w,by-h/2+v]]),...[.25,-.25,.42,-.42].flatMap(v=>[[bx-w/2+v*w,by-r-h],[bx-w/2+v*w,by+r]])].map(([x,y])=>[x,y,x+w,y+h]);
   const base0=box.length,wide=(t,u)=>Math.max([...t].length*14,[...u].reduce((n,c)=>n+(c>'\u2e80'?13:7.8),0))+4;
   const place=(L,cut)=>{box.length=base0;let sum=0;const at=new Map();for(const l of L){const u=cut?l.u.replace('，在圖外',''):l.u,q=best(spots(l,wide(l.t,u),33));sum+=hit(q);box.push(q);at.set(l,[q,u])}return{sum,at}};
-  const me={bx:rx,by:ry,r:17,c:'--ink',t:a.kind==='point'&&!a.picked&&!a.here?'這個座標':label(a),u:(a.picked?`${a.lat.toFixed(4)}, ${a.lon.toFixed(4)}`:a.here?'':a.code||'查詢位置')+(qin?'':a.here?'在圖外':'，在圖外')};
+  const me={bx:rx,by:ry,r:17,c:'--ink',t:a.kind==='point'&&!a.picked&&!a.here?'這個座標':a.kind==='place'?brief(label(a)):label(a),u:(a.picked?`${a.lat.toFixed(4)}, ${a.lon.toFixed(4)}`:a.here?'':a.code||'查詢位置')+(qin?'':a.here?'在圖外':'，在圖外')};
   const Q=[me,...N.map(m=>Object.assign(m,{r:15,c:'--main'}))];let got=place(Q);
   if(got.sum>20){const seen=[];const perm=(L,k)=>{if(k===L.length){seen.push([...L]);return}for(let i=k;i<L.length&&seen.length<120;i++){[L[k],L[i]]=[L[i],L[k]];perm(L,k+1);[L[k],L[i]]=[L[i],L[k]]}};perm([...Q],0);
     for(const cut of[false,true])if(got.sum>20)for(const L of seen){const g=place(L,cut);if(g.sum<got.sum-1){got=g;if(g.sum<=20)break}}}
@@ -533,7 +535,7 @@ function locate(ask){
 }
 $('here').hidden=!navigator.geolocation;$('here').onclick=()=>{$('q').blur();locate(true);scrollTo({top:0})};
 /* 每次改版就換這個數字和上面core.js的數字，舊的快取才不會和新網頁混用 */
-const get=f=>fetch(f+'?v=61').then(r=>{if(!r.ok)throw 0;return r.json()});
+const get=f=>fetch(f+'?v=62').then(r=>{if(!r.ok)throw 0;return r.json()});
 Promise.all([...['towns','places','villages','bounds'].map(n=>get(n+'.json')),[],get('sites.json').catch(()=>[]),get('sites.lock.json').catch(()=>null),get('areas.json').catch(()=>[])]).then(async x=>{
   D=Core.build(...x);D.addAreas(x[7]);await useLock(x[6]);drawCats();
   const go=d=>{const q=pending||d?.q;if(q)search(q);else locate()};

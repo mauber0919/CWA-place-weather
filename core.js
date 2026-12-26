@@ -62,7 +62,7 @@
       const hit = d.filter(x => x[1] === 0 || x[1] <= BORDER);
       return hit.length ? hit : [d[0]];
     }
-    /* 附近景點：QPF網格一格約2.5公里。2格(5公里)內都列；4格(10公里)內，比鄉鎮代表點近的也列；都沒有就列最近1個。中央山脈另一側的不算 */
+    /* 附近景點只看距離，跟名稱無關。QPF網格一格約2.5公里。2格(5公里)內都列；4格(10公里)內，比鄉鎮代表點近的也列；都沒有就列最近1個。中央山脈另一側的不算 */
     function nearest(a) {
       const x = across(a), s = P.map(p => ({ p, d: km(a.lat, a.lon, p.lat, p.lon) })).sort((u, v) => u.d - v.d);
       const lim = Math.min(FAR, ...[T[townsOf(a)[0][0]], nearTown(a)].map(t => km(a.lat, a.lon, t.lat, t.lon)));
@@ -149,7 +149,7 @@
         }
         if (t.length === 1) { town = t[0].i; q = q.slice(t[0].name.length); g = exact(q); if (!total(g) && !total(part(q))) { return { q: full, anchors: [t[0]], approx: t[0].name }; } } }
       }
-      if (total(g)) { let a = pick(g); if (first) a = [...a.filter(e => named.includes(e)), ...a.filter(e => !named.includes(e))]; const same = part(q)[2].filter(p => !a.includes(p)); return { q: full, anchors: a, also: same, approx: null, placeFirst: first }; }
+      if (total(g)) { let a = pick(g); if (first) a = [...a.filter(e => named.includes(e)), ...a.filter(e => !named.includes(e))]; return { q: full, anchors: a, approx: null, placeFirst: first }; }
       g = part(q); if (total(g)) return { q: full, anchors: pick(g), approx: null, partial: true };
       /* 反過來找：句子裡包含的最長地名 */
       let best = 1, hit = [[], [], [], []];

@@ -89,7 +89,7 @@ a.row:hover strong{text-decoration:underline}
 #browse[open]{padding-bottom:20px}
 .group{font-weight:600;margin:14px 0 6px}
 #miss a{font-weight:600}
-#unlock{display:flex;gap:8px;max-width:360px}#unlock input{flex:1;min-width:0;min-height:44px;border:1px solid var(--edge);border-radius:14px;padding:0 14px;font-size:16px;background:#fff;color:var(--ink)}#unlock button{background:var(--main);color:#fff;font-weight:600;border-radius:14px;min-height:44px;padding:0 18px}#pwSay{margin:6px 0 0;font-size:15px}
+#cats button svg{margin:0 -3px 0 5px;vertical-align:-1px}#unlock{display:flex;gap:8px;max-width:360px;margin-top:18px}#unlock input{flex:1;min-width:0;min-height:44px;border:1px solid var(--edge);border-radius:14px;padding:0 14px;font-size:16px;background:#fff;color:var(--ink)}#unlock button{background:var(--main);color:#fff;font-weight:600;border-radius:14px;min-height:44px;padding:0 18px}#pwSay{margin:6px 0 0;font-size:15px}
 footer{background:var(--land2);padding:18px 0 28px;font-size:14px;color:var(--dim)}
 footer p{margin:0 0 6px;text-wrap:pretty}
 footer a{color:inherit}
@@ -399,7 +399,8 @@ function unpick(){const o=cur.orig;cur=o.cur;sel=o.sel;all=o.all;lastMiss=o.last
 function mark(c){document.querySelectorAll('#cats button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c))}
 function drawCats(){
   const btn=c=>`<button type="button" data-c="${c}" aria-pressed="false">${Core.CAT[c]}</button>`;
-  $('cats').innerHTML=`<div class="chips"><button type="button" data-c="town" aria-pressed="false">鄉鎮市區</button>${D?.S.length?`<button type="button" data-c="site" aria-pressed="false">大規模崩塌場址</button>`:''}</div><p class="group">休閒旅遊</p><div class="chips">${Core.LEISURE.map(btn).join('')}</div><p class="group">親海旅遊</p><div class="chips">${Core.SEA.map(btn).join('')}</div>`;
+  $('cats').innerHTML=`<div class="chips"><button type="button" data-c="town" aria-pressed="false">鄉鎮市區</button></div><p class="group">休閒旅遊</p><div class="chips">${Core.LEISURE.map(btn).join('')}</div><p class="group">親海旅遊</p><div class="chips">${Core.SEA.map(btn).join('')}</div>`
+    +(D?.S.length?`<p class="group">林保署大崩列管場址</p><div class="chips">${Core.SITE.map((k,n)=>D.S.some(s=>s.cls===n)||lock?`<button type="button" data-c="site${n}" aria-pressed="false">${k}${D.S.some(s=>s.cls===n)?'':LOCK}</button>`:'').join('')}</div>`:'');
 }
 function browseTowns(only){
   $('browse').open=true;
@@ -408,9 +409,11 @@ function browseTowns(only){
   $('list').innerHTML=`<h3>${esc(only)}</h3><div class="chips">${D.T.filter(t=>t.county===only).map(t=>`<button type="button" data-q="${esc(t.county+t.name)}">${esc(t.name)}</button>`).join('')}</div>`;
   $('list').scrollIntoView({block:'nearest'});
 }
-function browseSites(){
-  mark('site');$('list').innerHTML=Core.SITE.map((k,i)=>[k,D.S.filter(s=>s.cls===i)]).filter(([,v])=>v.length).map(([k,v])=>`<h3>${k}(${v.length}處)</h3><div class="chips">${v.map(s=>`<button type="button" data-q="${esc(s.name)}">${esc(s.name)}</button>`).join('')}</div>`).join('')
-    +(lock?`<h3>${lock.name}(${lock.n}處)</h3><form id="unlock"><input id="pw" type="password" autocomplete="current-password" aria-label="密碼" placeholder="密碼"><button>開啟</button></form><p id="pwSay" aria-live="polite"></p>`:'');
+const LOCK='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" role="img" aria-label="要密碼"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+function browseSites(n){
+  mark('site'+n);const by=new Map();for(const s of D.S)if(s.cls===n){const k=s.name.split('-')[0];if(!by.has(k))by.set(k,[]);by.get(k).push(s)}
+  $('list').innerHTML=by.size?[...by].map(([k,v])=>`<h3>${esc(k)}</h3><div class="chips">${v.map(s=>`<button type="button" data-q="${esc(s.name)}">${esc(s.name)}</button>`).join('')}</div>`).join('')
+    :`<form id="unlock" data-n="${n}"><input id="pw" type="password" autocomplete="current-password" aria-label="密碼" placeholder="密碼"><button>開啟</button></form><p id="pwSay" aria-live="polite"></p>`;
 }
 /* 上鎖的場址：sites.lock.json是用密碼加密的清單(PBKDF2-SHA256、AES-GCM)，在瀏覽器裡解開。記住的是解密金鑰，不是密碼；換密碼後要重新輸入 */
 let lock=null;const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -423,12 +426,12 @@ async function useLock(l){
   try{await openLock(await crypto.subtle.importKey('raw',b64(k.key),'AES-GCM',false,['decrypt']))}catch{}
 }
 document.addEventListener('submit',async e=>{
-  if(e.target.id!=='unlock')return;e.preventDefault();const pw=$('pw').value.trim(),say=$('pwSay'),b=e.target.querySelector('button');if(!pw||b.disabled)return;
+  if(e.target.id!=='unlock')return;e.preventDefault();const n=+e.target.dataset.n,pw=$('pw').value.trim(),say=$('pwSay'),b=e.target.querySelector('button');if(!pw||b.disabled)return;
   b.disabled=true;say.textContent='開啟中';
   try{
     const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.normalize('NFKC')),'PBKDF2',false,['deriveKey']),salt=lock.salt;
     const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b64(salt),iterations:lock.iter},m,{name:'AES-GCM',length:256},true,['decrypt']);
-    await openLock(key);store.set('lock-key',{salt,key:btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.exportKey('raw',key))))});browseSites();
+    await openLock(key);store.set('lock-key',{salt,key:btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.exportKey('raw',key))))});drawCats();browseSites(n);
   }catch{b.disabled=false;say.textContent='密碼不對'}
 });
 function browse(c){
@@ -442,7 +445,7 @@ document.addEventListener('click',e=>{
   else if(b.id==='more'){all=true;render(true)}
   else if(s.base)setBase(s.base);
   else if(s.k)browseTowns(s.k);
-  else if(s.c&&D)s.c==='town'?browseTowns():s.c==='site'?browseSites():browse(s.c);
+  else if(s.c&&D)s.c==='town'?browseTowns():s.c.startsWith('site')?browseSites(+s.c[4]):browse(s.c);
   else if(s.p){turn++;const p=D.P.find(x=>x.id===s.p);hideOut();cur={q:p.name,anchors:[p],chosen:true,placeFirst:true};sel=0;all=false;lastMiss='';$('q').value=p.name;render();$('browse').open=false;scrollTo({top:0})}
 });
 $('f').addEventListener('submit',e=>{e.preventDefault();$('q').blur();search($('q').value)});

@@ -23,7 +23,7 @@
     const X = (extra || []).map(e => ({ kind: 'spot', name: e[0], lat: e[1], lon: e[2] }));
     // 範圍：整數差分[緯,經,…]，單位1e-5度
     const area = rs => { const g = rs.map(r => { const o = []; let y = 0, x = 0; for (let k = 0; k < r.length; k += 2) { y += r[k]; x += r[k + 1]; o.push([x / 1e5, y / 1e5]); } return o; }), f = g.flat(), xs = f.map(p => p[0]), ys = f.map(p => p[1]); return { g, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] }; };
-    const A = [], addAreas = L => { for (const [code, old, rs] of L) { const r = area(rs); r.code = code; A.push(r); const s = old && S.find(x => x.name === old); if (s) { s.r = r; r.name = s.name; s.code = code; s.keys.push(norm(code)); } } };
+    const A = [], addAreas = L => { for (const [code, old, rs] of L) { const r = area(rs); r.code = code; r.name = old; A.push(r); const s = S.find(x => x.name === old); if (s) { s.r = r; s.code = code; s.keys.push(norm(code)); } } };
     const site = s => ({ kind: 'site', name: s[0], cls: s[1], lat: s[2], lon: s[3], br: s[4], r: s[5] && area(s[5]) }), S = (sites || []).map(site); // 大規模崩塌場址，座標是範圍的中心點
     const B = []; // 每個鄉鎮的環，經緯度
     for (const [i, rs] of bounds) B[i] = rs.map(r => { const o = []; let x = 0, y = 0; for (let k = 0; k < r.length; k += 2) { x += r[k]; y += r[k + 1]; o.push([x / 1e4, y / 1e4]); } return o; });

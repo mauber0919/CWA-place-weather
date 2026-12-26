@@ -165,7 +165,7 @@
         }
         if (t.length === 1) { town = t[0].i; q = q.slice(t[0].name.length); g = exact(q); if (!total(g) && !total(part(q))) { return { q: full, anchors: [t[0]], approx: t[0].name }; } } }
       }
-      if (total(g)) { let a = pick(g); if (first) a = [...a.filter(e => named.includes(e)), ...a.filter(e => !named.includes(e))]; return { q: full, anchors: a, approx: null, placeFirst: first }; }
+      if (total(g)) { let a = pick(g); if (first) a = [...a.filter(e => named.includes(e)), ...a.filter(e => !named.includes(e))]; return { q: full, anchors: a, approx: null }; }
       g = part(q); if (total(g)) return { q: full, anchors: pick(g), approx: null, partial: true };
       /* 反過來找：開頭是鄉鎮名的，給那個鄉鎮 */
       let key = '';

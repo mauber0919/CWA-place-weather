@@ -80,7 +80,7 @@ a.row:hover strong{text-decoration:underline}
 .n.t{border-radius:8px;background:var(--main);color:#fff}
 .more{width:100%;background:var(--fill);color:var(--main);font-weight:600;border-radius:22px;min-height:44px;margin-top:12px}
 #cats{margin-top:8px}
-#list h3{font-size:16px;margin:18px 0 6px}
+#browse{overflow-anchor:none}#list{border:1px solid #97bc62;border-radius:16px;padding:12px;margin-top:10px}#list:empty{display:none}#list h3{font-size:16px;margin:14px 0 6px}#list h3:first-child{margin-top:0}
 #browse{margin:24px 0 36px;border:solid var(--rule);border-width:1px 0}
 #browse summary{display:flex;align-items:center;justify-content:space-between;min-height:56px;cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent}
 #browse summary::-webkit-details-marker{display:none}
@@ -89,7 +89,7 @@ a.row:hover strong{text-decoration:underline}
 #browse[open]{padding-bottom:20px}
 .group{font-weight:600;margin:14px 0 6px}
 #miss a{font-weight:600}
-#cats button svg{margin:0 -3px 0 5px;vertical-align:-1px}#unlock{display:flex;gap:8px;max-width:360px;margin-top:18px}#unlock input{flex:1;min-width:0;min-height:44px;border:1px solid var(--edge);border-radius:14px;padding:0 14px;font-size:16px;background:#fff;color:var(--ink)}#unlock button{background:var(--main);color:#fff;font-weight:600;border-radius:14px;min-height:44px;padding:0 18px}#pwSay{margin:6px 0 0;font-size:15px}
+#cats button svg{margin:0 -3px 0 5px;vertical-align:-1px}#unlock{display:flex;gap:8px;max-width:360px}#unlock input{flex:1;min-width:0;min-height:44px;border:1px solid var(--edge);border-radius:14px;padding:0 14px;font-size:16px;background:#fff;color:var(--ink)}#unlock button{background:var(--main);color:#fff;font-weight:600;border-radius:14px;min-height:44px;padding:0 18px}#pwSay{margin:6px 0 0;font-size:15px}
 footer{background:var(--land2);padding:18px 0 28px;font-size:14px;color:var(--dim)}
 footer p{margin:0 0 6px;text-wrap:pretty}
 footer a{color:inherit}
@@ -125,7 +125,7 @@ footer a{color:inherit}
 <p>個人製作，非中央氣象署網站，預報以中央氣象署頁面為準。</p>
 <p><a href="sources.html">資料來源</a>：中央氣象署、國土測繪中心<span id="sent">、© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap貢獻者</a></span></p>
 </div></footer>
-<script src="core.js?v=49"></script>
+<script src="core.js?v=50"></script>
 <script src="osm.js"></script>
 <script>Osm.ready.then(on=>{document.getElementById('sent').hidden=!on})</script>
 <script>try{for(const k of Object.keys(localStorage))if(k==='cwa-key'||k==='cwa-count'||k.startsWith('cwa-f-'))localStorage.removeItem(k)}catch{}</script>
@@ -396,8 +396,17 @@ function unpick(){const o=cur.orig;cur=o.cur;sel=o.sel;all=o.all;lastMiss=o.last
   s.addEventListener('gesturestart',e=>e.preventDefault());
 }
 /* 類別 */
-function mark(c){document.querySelectorAll('#cats button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c))}
+/* 子清單接在點選的那一組下面 */
+function mark(c){document.querySelectorAll('#cats [data-c]').forEach(b=>{const on=b.dataset.c===c;b.setAttribute('aria-pressed',on);if(on)b.parentElement.after($('list'))})}
+/* 上面的清單收起來時，點的按鈕留在原來的位置 */
+function openCat(b,c){
+  const y=b.getBoundingClientRect().top;
+  if(b.getAttribute('aria-pressed')==='true'){mark('');$('list').innerHTML=''}
+  else if(c==='town')browseTowns();else if(c.startsWith('site'))browseSites(+c[4]);else browse(c);
+  scrollBy(0,b.getBoundingClientRect().top-y);
+}
 function drawCats(){
+  $('cats').after($('list'));
   const btn=c=>`<button type="button" data-c="${c}" aria-pressed="false">${Core.CAT[c]}</button>`;
   $('cats').innerHTML=`<div class="chips"><button type="button" data-c="town" aria-pressed="false">鄉鎮市區</button></div><p class="group">休閒旅遊</p><div class="chips">${Core.LEISURE.map(btn).join('')}</div><p class="group">親海旅遊</p><div class="chips">${Core.SEA.map(btn).join('')}</div>`
     +(D?.S.length?`<p class="group">林保署大崩列管潛勢區</p><div class="chips">${Core.SITE.map((k,n)=>D.S.some(s=>s.cls===n)||lock?`<button type="button" data-c="site${n}" aria-pressed="false">${k}${D.S.some(s=>s.cls===n)?'':LOCK}</button>`:'').join('')}</div>`:'');
@@ -445,7 +454,7 @@ document.addEventListener('click',e=>{
   else if(b.id==='more'){all=true;render(true)}
   else if(s.base)setBase(s.base);
   else if(s.k)browseTowns(s.k);
-  else if(s.c&&D)s.c==='town'?browseTowns():s.c.startsWith('site')?browseSites(+s.c[4]):browse(s.c);
+  else if(s.c&&D)openCat(b,s.c);
   else if(s.p){turn++;const p=D.P.find(x=>x.id===s.p);hideOut();cur={q:p.name,anchors:[p],chosen:true,placeFirst:true};sel=0;all=false;lastMiss='';$('q').value=p.name;render();$('browse').open=false;scrollTo({top:0})}
 });
 $('f').addEventListener('submit',e=>{e.preventDefault();$('q').blur();search($('q').value)});
@@ -502,7 +511,7 @@ function locate(ask){
 }
 $('here').hidden=!navigator.geolocation;$('here').onclick=()=>{$('q').blur();locate(true);scrollTo({top:0})};
 /* 每次改版就換這個數字和上面core.js的數字，舊的快取才不會和新網頁混用 */
-const get=f=>fetch(f+'?v=49').then(r=>{if(!r.ok)throw 0;return r.json()});
+const get=f=>fetch(f+'?v=50').then(r=>{if(!r.ok)throw 0;return r.json()});
 Promise.all([...['towns','places','villages','bounds'].map(n=>get(n+'.json')),[],get('sites.json').catch(()=>[]),get('sites.lock.json').catch(()=>null)]).then(async x=>{
   D=Core.build(...x);await useLock(x[6]);drawCats();
   const go=d=>{const q=pending||d?.q;if(q)search(q);else locate()};

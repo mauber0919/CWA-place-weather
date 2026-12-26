@@ -126,13 +126,13 @@ footer a{color:inherit}
 <p>個人製作，非中央氣象署網站，預報以中央氣象署頁面為準。</p>
 <p><a href="sources.html">資料來源</a>：中央氣象署、國土測繪中心<span id="sent">、© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap貢獻者</a></span></p>
 </div></footer>
-<script src="core.js?v=64"></script>
+<script src="core.js?v=65"></script>
 <script src="osm.js"></script>
 <script>Osm.ready.then(on=>{document.getElementById('sent').hidden=!on})</script>
 <script>try{for(const k of Object.keys(localStorage))if(k==='cwa-key'||k==='cwa-count'||k.startsWith('cwa-f-'))localStorage.removeItem(k)}catch{}</script>
-<!-- 底圖：內政部國土測繪中心，臺灣通用電子地圖(套疊等高線)開放資料版、臺灣通用正射影像(上面疊臺灣通用電子地圖透明圖層) -->
+<!-- 底圖：內政部國土測繪中心，臺灣通用電子地圖(套疊等高線，EMAP5)、臺灣通用正射影像(PHOTO2)(上面疊臺灣通用電子地圖透明圖層) -->
 <script>{const u=n=>`https://wmts.nlsc.gov.tw/wmts/${n}/default/GoogleMapsCompatible/{z}/{y}/{x}`;
-window.BASEMAPS={map:{urls:[u('EMAP5_OPENDATA')],max:15,name:'臺灣通用電子地圖'},photo:{urls:[u('PHOTO2'),u('EMAP2')],max:18,name:'臺灣通用正射影像',photo:true}}}</script>
+window.BASEMAPS={map:{urls:[u('EMAP5')],max:19,name:'臺灣通用電子地圖'},photo:{urls:[u('PHOTO2'),u('EMAP2')],max:19,name:'臺灣通用正射影像',photo:true}}}</script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -302,7 +302,7 @@ function paint(){
   const qx=X(a.lon),qy=Y(a.lat),qin=qx>=12&&qx<=W-12&&qy>=12&&qy<=H-12,moved=z>M.home.z+.3,ox=qin?qx:W/2,oy=qin?qy:H/2;
   const edge=(px,py)=>{const dx=px-ox,dy=py-oy,t=Math.min(...[dx>0?(W-24-ox)/dx:dx<0?(24-ox)/dx:9,dy>0?(H-24-oy)/dy:dy<0?(24-oy)/dy:9]);return[ox+dx*t,oy+dy*t]};
   const[rx,ry]=qin?[qx,qy]:edge(qx,qy);
-  const bar=[.05,.1,.2,.5,1,2,5,10,20,50,100].filter(k=>k*km1*S<=W*.3).pop()||.05,bl=bar*km1*S;
+  const bar=[.01,.02,.05,.1,.2,.5,1,2,5,10,20,50,100].filter(k=>k*km1*S<=W*.3).pop()||.01,bl=bar*km1*S;
   const box=[[rx-16,ry-16,rx+16,ry+16],[0,H-34,bl+32,H],[W-56,0,W,152],[0,0,122,56],[W-118,H-20,W,H]];if(a.r)box.push([0,56,96,108]);
   const hit=b=>box.reduce((n,c)=>n+Math.max(0,Math.min(b[2],c[2])-Math.max(b[0],c[0]))*Math.max(0,Math.min(b[3],c[3])-Math.max(b[1],c[1])),0)+80*(Math.max(0,4-b[0])+Math.max(0,b[2]-W+4)+Math.max(0,4-b[1])+Math.max(0,b[3]-H+4));
   const best=L=>L.reduce((m,b)=>{const h=hit(b);return h<m[0]?[h,b]:m},[1e9,L[0]])[1];
@@ -542,7 +542,7 @@ function locate(ask){
 }
 $('here').hidden=!navigator.geolocation;$('here').onclick=()=>{$('q').blur();locate(true);scrollTo({top:0})};
 /* 每次改版就換這個數字和上面core.js的數字，舊的快取才不會和新網頁混用 */
-const get=f=>fetch(f+'?v=64').then(r=>{if(!r.ok)throw 0;return r.json()});
+const get=f=>fetch(f+'?v=65').then(r=>{if(!r.ok)throw 0;return r.json()});
 Promise.all([...['towns','places','villages','bounds'].map(n=>get(n+'.json')),[],get('sites.json').catch(()=>[]),get('sites.lock.json').catch(()=>null),get('areas.json').catch(()=>[])]).then(async x=>{
   D=Core.build(...x);D.addAreas(x[7]);await useLock(x[6]);drawCats();
   const go=d=>{const q=pending||d?.q;if(q)search(q);else locate()};

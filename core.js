@@ -4,11 +4,11 @@
   const LEISURE = ['Biking', 'River', 'Mountain', 'StarView', 'Airport', 'Ballpark', 'NatPark', 'NatScenic', 'NatForest', 'Farm', 'Reservoir'];
   const SEA = ['Beach', 'Port', 'Harbors', 'Fishing', 'Surfing', 'Snorkeling'];
   const BASE = 'https://www.cwa.gov.tw/V8/C/';
-  const CLOSE = 5, BORDER = 1; // 公里：附近景點、離界線多近要列隔壁鄉鎮
+  const CLOSE = 5, FAR = 10, BORDER = 1; // 公里：附近景點(QPF網格2格)、比鄉鎮代表點近的景點最遠到哪(4格)、離界線多近要列隔壁鄉鎮
 
   const norm = s => String(s).normalize('NFKC').toUpperCase().replace(/台/g, '臺').replace(/恒/g, '恆').replace(/峨嵋/g, '峨眉').replace(/歧頭/g, '岐頭')
     .replace(/[\s,，.。、!！?？:：;；'"「」『』()\/\-~～]/g, '');
-  const FILL = /(天氣預報|氣象預報|氣象報告|天氣|氣象|預報|溫度|氣溫|降雨機率|會不會下雨|會下雨|下雨|請問|我想知道|我想問|我想查|我想看|我要查|我要看|我要去|我在|幫我|幫忙|查詢|查一下|查看|查|看一下|告訴我|今天|明天|後天|這週|本週|下週|週末|未來|一週|怎麼樣|怎樣|如何|好不好|附近|那邊|那裡|這邊|的|呢|嗎|啊|吧|喔)/g;
+  const FILL = /(天氣預報|氣象預報|氣象報告|天氣|氣象|預報|溫度|氣溫|降雨機率|會不會下雨|會下雨|下雨|請問|我想知道|我想問|我想查|我想看|我要查|我要看|我要去|我在|幫我|幫忙|查詢|查一下|查看|查|看一下|告訴我|今天|明天|後天|這週|本週|下週|週末|未來|一週|怎麼樣|怎樣|如何|好不好|附近|那邊|那裡|這邊|去|的|呢|嗎|啊|吧|喔)/g;
   const clean = s => { const n = norm(s), c = n.replace(FILL, ''); return c || n; };
 
   function km(a, b, c, d) {
@@ -33,7 +33,7 @@
     const keysOf = e => {
       const k = new Set(), n = norm(e.name); k.add(n);
       if (e.kind === 'town') { const s = n.replace(/[鄉鎮市區]$/, ''); if (s.length > 1) k.add(s); }
-      if (e.kind === 'village') { const s = n.replace(/[村里]$/, ''); if (s.length > 1) k.add(s); }
+      if (e.kind === 'village') { const s = n.replace(/村$/, ''); if (s.length > 1) k.add(s); } // 里要打全名，村可以省略「村」
       if (e.kind === 'site') { const s = e.name.split('-'); k.add(norm(s[1] + s[2])); k.add(norm(s[2])); }
       if (e.kind === 'place') {
         if (e.short) k.add(norm(e.short));
@@ -62,10 +62,12 @@
       const hit = d.filter(x => x[1] === 0 || x[1] <= BORDER);
       return hit.length ? hit : [d[0]];
     }
-    /* 附近景點：2格以內(QPF網格一格約2.5公里，共5公里)；沒有就列最近1個 */
-    function nearest(lat, lon) {
-      const s = P.map(p => ({ p, d: km(lat, lon, p.lat, p.lon) })).sort((a, b) => a.d - b.d), c = s.filter(x => x.d <= CLOSE);
-      return c.length ? { rule: 'close', list: c } : { rule: 'far', list: s.slice(0, 1) };
+    /* 附近景點：QPF網格一格約2.5公里。2格(5公里)內都列；4格(10公里)內，比鄉鎮代表點近的也列；都沒有就列最近1個。中央山脈另一側的不算 */
+    function nearest(a) {
+      const x = across(a), s = P.map(p => ({ p, d: km(a.lat, a.lon, p.lat, p.lon) })).sort((u, v) => u.d - v.d);
+      const lim = Math.min(FAR, ...[T[townsOf(a)[0][0]], nearTown(a)].map(t => km(a.lat, a.lon, t.lat, t.lon)));
+      const c = s.filter(y => (y.d <= CLOSE || y.d < lim) && !x(y.p));
+      return c.length ? c : [s.find(y => !x(y.p))];
     }
     /* 某個地點要給哪些鄉鎮：景點用查核過的鄉鎮，在交界上的兩個都給；其他地點用座標判斷 */
     function townsOf(a) {
@@ -79,19 +81,48 @@
     /* 最近的鄉鎮預報點；在中央山脈另一側就不算，回到所在鄉鎮：用縣市界分東西，宜蘭和雙北、基隆隔的是雪山山脈，算同一側 */
     const side = i => /^(花蓮|臺東)/.test(T[i].county) ? 'E' : /^宜蘭/.test(T[i].county) ? 'Y' : /^(新北|臺北|基隆)/.test(T[i].county) ? 'N' : 'W';
     const cross = (i, j) => { const k = [side(i), side(j)].sort().join(''); return k === 'EW' || k === 'EN' || k === 'WY'; };
+/* 稜線1公里內(同時列出兩側鄉鎮的地方)兩側都算 */
+    const ridge = a => { const t = townsAt(a.lat, a.lon); return t.some(u => t.some(v => cross(u[0], v[0]))); };
+    const across = a => { if (ridge(a)) return () => false; const o = townsOf(a)[0][0]; return p => p.kind === 'town' ? cross(o, p.i) : cross(o, p.town) && !(p.top ??= ridge(p) ? 1 : 0); };
     function nearTown(a) { const o = townsOf(a)[0][0], t = T.map(t => [km(a.lat, a.lon, t.lat, t.lon), t]).sort((x, y) => x[0] - y[0])[0][1]; return cross(o, t.i) ? T[o] : t; }
+    /* 同一個座標、名稱或路線有共同字詞的景點合成一個，keep優先留下 */
+    const words = p => { const n = norm(p.name + p.short + (p.route || '')).replace(/(國家|公園|風景區|森林|遊樂區|遊客|中心|自行車道|特定區)/g, '|'), w = new Set(); for (const x of n.split('|')) for (let i = 0; i < x.length - 1; i++) w.add(x.slice(i, i + 2)); return w; };
+    const alike = (p, q) => p.kind === 'place' && q.kind === 'place' && Math.abs(p.lat - q.lat) < 6e-4 && Math.abs(p.lon - q.lon) < 6e-4 && [...words(p)].some(w => words(q).has(w));
+    const RANK = ['NatForest', 'NatPark', 'NatScenic', 'Harbors', 'Mountain'];
+    function merge(list, get, keep) {
+      const out = []; for (const x of list) { const p = get(x), k = out.findIndex(y => alike(get(y), p)); if (k < 0) out.push(x); else if (p === keep || get(out[k]) !== keep && order(p) < order(get(out[k]))) out[k] = x; } return out;
+    }
+    const order = p => { const k = RANK.indexOf(p.cat); return k < 0 ? 9 : k; };
 
+    /* TWD97二度分帶(中央經線121度，GRS80)轉經緯度 */
+    function tm2(x, y) {
+      const a = 6378137, f = 1 / 298.257222101, k0 = .9999, e2 = f * (2 - f), ep = e2 / (1 - e2), M = y / k0, mu = M / (a * (1 - e2 / 4 - 3 * e2 ** 2 / 64 - 5 * e2 ** 3 / 256)), e1 = (1 - Math.sqrt(1 - e2)) / (1 + Math.sqrt(1 - e2));
+      const p = mu + (3 * e1 / 2 - 27 * e1 ** 3 / 32) * Math.sin(2 * mu) + (21 * e1 ** 2 / 16 - 55 * e1 ** 4 / 32) * Math.sin(4 * mu) + 151 * e1 ** 3 / 96 * Math.sin(6 * mu);
+      const C = ep * Math.cos(p) ** 2, t = Math.tan(p) ** 2, w = 1 - e2 * Math.sin(p) ** 2, N = a / Math.sqrt(w), R = a * (1 - e2) / w ** 1.5, D = (x - 250000) / (N * k0);
+      const lat = p - N * Math.tan(p) / R * (D ** 2 / 2 - (5 + 3 * t + 10 * C - 4 * C ** 2 - 9 * ep) * D ** 4 / 24 + (61 + 90 * t + 298 * C + 45 * t ** 2 - 252 * ep - 3 * C ** 2) * D ** 6 / 720);
+      const lon = (D - (1 + 2 * t + C) * D ** 3 / 6 + (5 - 2 * C + 28 * t - 3 * C ** 2 + 8 * ep + 24 * t ** 2) * D ** 5 / 120) / Math.cos(p);
+      return [+(lat * 180 / Math.PI).toFixed(6), +(121 + lon * 180 / Math.PI).toFixed(6)];
+    }
+    /* 座標：十進位度、度分、度分秒、TWD97二度分帶，前後順序和N/E、北緯東經都可以；不是座標回null */
+    const UNIT = /(TWD97|TM2|WGS84|北緯|東經|緯度|經度|座標|LATITUDE|LONGITUDE|LAT|LONG|LON|LNG|[NEXY度分秒:=&,;、()[\]°º˚'’′"”″\s])/g;
+    const onlyNum = s => { const t = String(s).normalize('NFKC').toUpperCase(); return /\d/.test(t) && !/[^\d.\-+]/.test(t.replace(UNIT, '')); };
     function coords(s) {
-      const t = String(s).normalize('NFKC');
-      let m = /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/.exec(t) || /@(-?\d+\.\d+),(-?\d+\.\d+)/.exec(t) || /(-?\d{2,3}\.\d+)\s*[,\s]\s*(-?\d{2,3}\.\d+)/.exec(t);
-      if (!m) return null; let a = +m[1], b = +m[2]; if (a > 100 && b < 90) [a, b] = [b, a];
-      return a > 20 && a < 27 && b > 117 && b < 124 ? { lat: a, lon: b } : null;
+      const t = String(s).normalize('NFKC'), ok = (a, b) => { if (a > 100 && b < 90) [a, b] = [b, a]; return a > 20 && a < 27 && b > 117 && b < 124 ? { lat: a, lon: b } : null; };
+      const m = /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/.exec(t) || /@(-?\d+\.\d+),(-?\d+\.\d+)/.exec(t) || /(-?\d{2,3}\.\d+)\s*[,\s]\s*(-?\d{2,3}\.\d+)(?![\d°º˚'’′"”″度分])/.exec(t);
+      if (m) return ok(+m[1], +m[2]);
+      if (!onlyNum(t)) return null;
+      const n = (t.toUpperCase().replace(/(TWD97|TM2|WGS84)/g, ' ').match(/\d{1,3}(,\d{3})+(\.\d+)?|\d+(\.\d+)?/g) || []).map(x => +x.replace(/,/g, ''));
+      if (n.length === 2) { let [x, y] = n; if (x > 1e6) [x, y] = [y, x]; if (y > 2.3e6 && y < 2.95e6 && x > 5e4 && x < 4.5e5) return ok(...tm2(x, y)); return ok(...n); }
+      if (/[°º˚度NE北東]/i.test(t) && (n.length === 4 || n.length === 6)) { const k = n.length / 2, v = q => q.reduce((r, x, i) => r + x / 60 ** i, 0), q = [n.slice(0, k), n.slice(k)]; if (q.every(z => z.slice(1).every(x => x < 60))) return ok(...q.map(z => +v(z).toFixed(6))); }
+      return null;
     }
 
     function find(raw, mine) {
       const pt = coords(raw);
       if (pt) return { q: raw, anchors: [{ kind: 'point', name: '這個座標', ...pt }], approx: null };
+      if (onlyNum(raw)) return { q: String(raw).trim(), anchors: [], num: true };
       let q = clean(raw), full = q; if (!q) return { q, anchors: [] };
+      q = q.replace(/(^|[^A-Z0-9])(D|F|T|LL)(\d{1,2})$/, (_, a, b, c) => a + b + c.padStart(3, '0')); // D44也查得到D044
       const spots = [...(mine || []).map(m => ({ kind: 'spot', name: m[0], lat: m[1], lon: m[2], keys: [norm(m[0])], mine: true })), ...X, ...S];
       const named = P.filter(p => norm(p.name) === q), first = named.length > 0 && !T.some(t => t.keys.includes(q)); // 名稱完全一樣的景點放前面
       let county = null, town = null;
@@ -99,20 +130,24 @@
       const ok = e => e.kind === 'town' ? okT(e.i) : e.town == null ? county == null && town == null : okT(e.town);
       const pool = () => [spots, T, P, V];
       const exact = s => pool().map(g => g.filter(e => ok(e) && e.keys.includes(s)));
-      const part = s => s.length < 2 ? [[], [], [], []] : pool().map(g => g.filter(e => ok(e) && e.keys.some(k => k.includes(s))));
+      const part = s => s.length < 2 ? [[], [], [], []] : pool().map(g => g.filter(e => ok(e) && e.keys.some(k => k.includes(s)) && !(e.kind === 'village' && /里$/.test(e.name) && !s.endsWith('里'))));
       const total = g => g.reduce((n, x) => n + x.length, 0);
       const pick = g => { // 村里太多就不混進來
         const other = g[0].length + g[1].length + g[2].length;
         return [...g[0], ...g[1], ...g[2], ...(other && g[3].length > 3 ? [] : g[3])];
       };
-      const c0 = COUNTY.find(c => c === q || c.replace(/[縣市]$/, '') === q && !['基隆', '新竹', '嘉義'].includes(q));
-      if (c0 && c0 === q) return { q, county: c0, anchors: [] };
+      /* 只打縣市名：列出鄉鎮。花蓮、宜蘭這種同時是市名的，直接給那個市 */
+      const c0 = COUNTY.filter(c => c === q || c.slice(0, -1) === q);
+      if (c0.length && (c0.includes(q) || !T.some(t => t.keys.includes(q)))) return { q, county: c0, anchors: [] };
       let g = exact(q);
       if (!total(g)) {
         for (const c of COUNTY) if (q.startsWith(c) && q.length > c.length) { county = c; q = q.slice(c.length); break; }
-        if (!county) { const c = COUNTY.filter(c => q.startsWith(c.slice(0, -1)) && q.length > c.length); if (c.length && !total(part(q))) { for (const x of c) { county = x; const r = q.slice(x.length - 1); if (total(exact(r))) { q = r; break; } county = null; } } }
+        if (!county) { const c = COUNTY.filter(c => q.startsWith(c.slice(0, -1)) && q.length > c.length); if (c.length) { for (const x of c) { county = x; const r = q.slice(x.length - 1); if (total(exact(r))) { q = r; break; } county = null; } } }
         g = exact(q);
-        if (!total(g)) { const t = T.filter(t => (county == null || t.county === county) && q.startsWith(t.name) && q.length > t.name.length); if (t.length === 1) { town = t[0].i; q = q.slice(t[0].name.length); g = exact(q); if (!total(g) && !total(part(q))) { return { q: full, anchors: [t[0]], approx: t[0].name }; } } }
+        if (!total(g)) { const t = T.filter(t => (county == null || t.county === county) && q.startsWith(t.name) && q.length > t.name.length); if (t.length > 1) { // 基隆和臺北都有信義區：後面的地名在哪一個就給哪一個
+          const L = t.flatMap(x => { town = x.i; const r = pick(exact(q.slice(x.name.length))); town = null; return r; }); if (L.length) return { q: full, anchors: L, approx: null };
+        }
+        if (t.length === 1) { town = t[0].i; q = q.slice(t[0].name.length); g = exact(q); if (!total(g) && !total(part(q))) { return { q: full, anchors: [t[0]], approx: t[0].name }; } } }
       }
       if (total(g)) { let a = pick(g); if (first) a = [...a.filter(e => named.includes(e)), ...a.filter(e => !named.includes(e))]; const same = part(q)[2].filter(p => !a.includes(p)); return { q: full, anchors: a, also: same, approx: null, placeFirst: first }; }
       g = part(q); if (total(g)) return { q: full, anchors: pick(g), approx: null, partial: true };
@@ -123,7 +158,7 @@
       return { q: full, anchors: [] };
     }
     const addSites = L => { for (const s of L) { const e = site(s); e.keys = keysOf(e); S.push(e); if (e.r) { e.r.name = e.name; A.push(e.r); } } };
-    return { T, P, V, S, A, addAreas, addSites, B, box, COUNTY, inRing, find, nearest, nearTown, townsOf, townsAt, km };
+    return { T, P, V, S, A, across, merge, coords, addAreas, addSites, B, box, COUNTY, inRing, find, nearest, nearTown, townsOf, townsAt, km };
   }
   root.Core = { build, SITE: ['防災警戒', '優先', '關注'], BRANCH: ['新竹', '臺中', '南投', '嘉義', '屏東', '臺東', '花蓮', '宜蘭'].map(x => x + '分署'), CAT, LEISURE, SEA, norm, clean, CLOSE };
   if (typeof module !== 'undefined') module.exports = root.Core;

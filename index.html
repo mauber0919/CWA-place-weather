@@ -126,7 +126,7 @@ footer a{color:inherit}
 <p>個人製作，非中央氣象署網站，預報以中央氣象署頁面為準。</p>
 <p><a href="sources.html">資料來源</a>：中央氣象署、國土測繪中心<span id="sent">、© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap貢獻者</a></span></p>
 </div></footer>
-<script src="core.js?v=58"></script>
+<script src="core.js?v=59"></script>
 <script src="osm.js"></script>
 <script>Osm.ready.then(on=>{document.getElementById('sent').hidden=!on})</script>
 <script>try{for(const k of Object.keys(localStorage))if(k==='cwa-key'||k==='cwa-count'||k.startsWith('cwa-f-'))localStorage.removeItem(k)}catch{}</script>
@@ -169,14 +169,12 @@ function search(q){
   $('q').value=q;$('list').innerHTML='';mark('');
   const f=D.find(q,mine);
   if(f.county){cur=null;hideOut();$('say').textContent='';browseTowns(f.county);return}
-  if(f.anchors[0]?.kind==='point'&&lastMiss){ // 剛才找不到的地名，記下座標
-    f.anchors[0].name=lastMiss;mine=[[lastMiss,f.anchors[0].lat,f.anchors[0].lon],...mine.filter(m=>m[0]!==lastMiss)].slice(0,50);store.set('mine',mine);
-    f.saved=lastMiss;$('q').value=lastMiss;
-  }
+  if(f.num&&!f.anchors.length){cur=null;hideOut();miss(f.q);return}
   if((!f.anchors.length||f.approx)&&window.Osm){osmSearch(f,q);return}
   if(!f.anchors.length){cur=null;hideOut();miss(f.q);return}
+  f.anchors=D.merge(f.anchors,x=>x);
   cur=f;sel=0;all=false;lastMiss='';
-  const name=f.saved||(f.anchors[0].kind==='point'?'':f.q);
+  const name=f.anchors[0].kind==='point'?'':f.q;
   if(name&&!f.approx){recent=[name,...recent.filter(x=>x!==name)].slice(0,6);store.set('recent',recent);drawRecent()}
   render();
 }
@@ -214,22 +212,23 @@ function render(keep){
   $('townNote').textContent=sea?'在海上，這是最近的鄉鎮。':'';
   $('townNote').hidden=!$('townNote').textContent;
   $('townBox').hidden=false;
-  const n=D.nearest(a.lat,a.lon),far=mp.filter(x=>x.p.kind==='place'&&!n.list.some(y=>y.p===x.p));n.list=[...n.list,...far].sort((x,y)=>x.d-y.d);
-  const seen=new Set(n.list.map(x=>x.p));
+  let n=D.nearest(a);n=[...n,...mp.filter(x=>x.p.kind==='place'&&!n.some(y=>y.p===x.p))].sort((x,y)=>x.d-y.d);
+  const seen=new Set(n.map(x=>x.p));
   const extra=(f.chosen?[]:[...A.filter(x=>x.kind==='place'),...(f.also||[])]).filter(p=>!seen.has(p)).map(p=>({p,d:D.km(a.lat,a.lon,p.lat,p.lon)})).sort((x,y)=>x.d-y.d);
-  let L=[...n.list,...extra];if(a.kind==='place')L=[...L.filter(x=>x.p===a),...L.filter(x=>x.p!==a)];
+  let L=D.merge([...n,...extra],x=>x.p,a);if(a.kind==='place')L=[...L.filter(x=>x.p===a),...L.filter(x=>x.p!==a)];
   const show=all?L:L.slice(0,8);
   $('spots').innerHTML=show.map((x,i)=>row(x.p.url,pname(x.p),[Core.CAT[x.p.cat],x.p.route&&x.p.route!==pname(x.p)?x.p.route:'',D.T[x.p.town].county+D.T[x.p.town].name+(x.p.alt<0?'':'、'+D.T[x.p.alt].name),x.p.doubt?'位置待確認':''].filter(Boolean).join('，'),dist(x.d),no(x.p))).join('');
   $('more').hidden=L.length<=show.length;$('more').textContent=`再看${L.length-show.length}個`;
   $('spotBox').hidden=false;
   const first=f.placeFirst&&a.kind==='place';$('spotT').textContent=first?'景點預報':'附近景點預報';
   $('out').prepend(first?$('spotBox'):$('townBox'));
-  $('alt').hidden=!n.list.some(x=>x.p.cat==='Mountain'&&x.d<=5);
+  $('alt').hidden=!n.some(x=>x.p.cat==='Mountain'&&x.d<=5);
   draw(a,mp,own.map(x=>x[0]),keep);
 }
 /* 縮圖：查詢點、最近3個預報點(鄉鎮和景點一起算)、最近的鄉鎮、所在鄉鎮的預報點 */
 function onMap(a){
-  const all=[...D.P,...D.T].map(p=>({p,d:D.km(a.lat,a.lon,p.lat,p.lon)})).sort((x,y)=>x.d-y.d||(x.p===a?-1:y.p===a?1:0)),top=all.slice(0,3);
+  const all=[...D.P,...D.T].map(p=>({p,d:D.km(a.lat,a.lon,p.lat,p.lon)})).sort((x,y)=>x.d-y.d||(x.p===a?-1:y.p===a?1:0)),far=D.across(a),near=[];for(const x of all){if(x.p===a||!far(x.p))near.push(x);if(near.length>11)break}
+  const top=D.merge(near,x=>x.p,a).slice(0,3);
   for(const t of[D.nearTown(a),...D.townsOf(a).map(x=>D.T[x[0]])])if(!top.some(x=>x.p===t))top.push(all.find(x=>x.p===t));
   return top;
 }
@@ -316,12 +315,20 @@ function paint(){
     const tn=x.p.kind==='town'; // 鄉鎮：綠底方塊；景點：白底綠圈
     marks+=(tn?`<rect x="${bx-12}" y="${by-12}" width="24" height="24" rx="7" fill="var(--main)" stroke="#fff" stroke-width="2"/>`:`<circle cx="${bx}" cy="${by}" r="13" fill="#fff"/><circle cx="${bx}" cy="${by}" r="11" fill="#fff" stroke="var(--main)" stroke-width="2.5"/>`)+`<text x="${bx}" y="${by+4.8}" text-anchor="middle" font-size="13.5" font-weight="700" fill="${tn?'#fff':'var(--main)'}">${i+1}</text>`;
     return{bx,by,t:(x.p.kind==='town'?x.p.name:pname(x.p)).replace(/^.*國家風景區\((.+)\)$/,'$1'),u:dist(M.live?D.km(a.lat,a.lon,x.p.lat,x.p.lon):x.d)+(out&&!moved?'，在圖外':'')}});
-  const put=(bx,by,t,u,r,c)=>{const w=Math.max([...t].length*14,[...u].length*12)+4,h=33;
-    const q=best([[bx+r,by-h/2,bx+r+w,by+h/2],[bx-r-w,by-h/2,bx-r,by+h/2],[bx-w/2,by-r-h,bx+w/2,by-r],[bx-w/2,by+r,bx+w/2,by+r+h],[bx+r*.7,by-r-h+8,bx+r*.7+w,by-r+8],[bx-r*.7-w,by+r-8,bx-r*.7,by+r+h-8],[bx+r*.7,by+r-8,bx+r*.7+w,by+r+h-8],[bx-r*.7-w,by-r-h+8,bx-r*.7,by-r+8]]);box.push(q);
+  /* 名稱的位置：先照順序放；有重疊就換順序、再省略「在圖外」試試，取重疊最少的 */
+  const spots=({bx,by,r},w,h)=>[[bx+r,by-h/2],[bx-r-w,by-h/2],[bx-w/2,by-r-h],[bx-w/2,by+r],[bx+r*.7,by-r-h+8],[bx-r*.7-w,by+r-8],[bx+r*.7,by+r-8],[bx-r*.7-w,by-r-h+8],
+    ...[14,-14,24,-24].flatMap(v=>[[bx+r,by-h/2+v],[bx-r-w,by-h/2+v]]),...[.25,-.25,.42,-.42].flatMap(v=>[[bx-w/2+v*w,by-r-h],[bx-w/2+v*w,by+r]])].map(([x,y])=>[x,y,x+w,y+h]);
+  const base0=box.length,wide=(t,u)=>Math.max([...t].length*14,[...u].reduce((n,c)=>n+(c>'\u2e80'?13:7.8),0))+4;
+  const place=(L,cut)=>{box.length=base0;let sum=0;const at=new Map();for(const l of L){const u=cut?l.u.replace('，在圖外',''):l.u,q=best(spots(l,wide(l.t,u),33));sum+=hit(q);box.push(q);at.set(l,[q,u])}return{sum,at}};
+  const me={bx:rx,by:ry,r:17,c:'--ink',t:a.kind==='point'&&!a.picked&&!a.here?'這個座標':label(a),u:(a.picked?`${a.lat.toFixed(4)}, ${a.lon.toFixed(4)}`:a.here?'':a.code||'查詢位置')+(qin?'':a.here?'在圖外':'，在圖外')};
+  const Q=[me,...N.map(m=>Object.assign(m,{r:15,c:'--main'}))];let got=place(Q);
+  if(got.sum>20){const seen=[];const perm=(L,k)=>{if(k===L.length){seen.push([...L]);return}for(let i=k;i<L.length&&seen.length<120;i++){[L[k],L[i]]=[L[i],L[k]];perm(L,k+1);[L[k],L[i]]=[L[i],L[k]]}};perm([...Q],0);
+    for(const cut of[false,true])if(got.sum>20)for(const L of seen){const g=place(L,cut);if(g.sum<got.sum-1){got=g;if(g.sum<=20)break}}}
+  box.length=base0;
+  for(const l of Q){const[q,u]=got.at.get(l),{bx}=l;box.push(q);l.q=q;
     const left=q[2]<=bx,mid=q[0]<bx&&q[2]>bx,tx=mid?(q[0]+q[2])/2:left?q[2]-2:q[0]+2,st=`text-anchor="${mid?'middle':left?'end':'start'}" stroke="var(--land)" stroke-width="5" stroke-linejoin="round" paint-order="stroke"`;
-    texts+=`<text x="${tx}" y="${q[1]+14}" font-size="14" font-weight="700" fill="var(${c})" ${st}>${esc(t)}</text><text x="${tx}" y="${q[1]+29}" font-size="13" fill="var(${c})" ${st}>${esc(u)}</text>`;return q};
-  put(rx,ry,a.kind==='point'&&!a.picked&&!a.here?'這個座標':label(a),(a.picked?`${a.lat.toFixed(4)}, ${a.lon.toFixed(4)}`:a.here?'':a.code||'查詢位置')+(qin?'':a.here?'在圖外':'，在圖外'),17,'--ink');M.q=[rx,ry];grip.setAttribute('cx',rx.toFixed(1));grip.setAttribute('cy',ry.toFixed(1));
-  for(const m of N)m.q=put(m.bx,m.by,m.t,m.u,15,'--main');
+    texts+=`<text x="${tx}" y="${q[1]+14}" font-size="14" font-weight="700" fill="var(${l.c})" ${st}>${esc(l.t)}</text><text x="${tx}" y="${q[1]+29}" font-size="13" fill="var(${l.c})" ${st}>${esc(u)}</text>`}
+  M.q=[rx,ry];grip.setAttribute('cx',rx.toFixed(1));grip.setAttribute('cy',ry.toFixed(1));
   /* 潛勢區編號，只放在自己的範圍裡：先替每一處留LL編號的位置，還有空間再加上舊編號；都放不下就等放大。查的那一處名稱已經在查詢點旁邊 */
   const labs=[],slot=(o,L)=>{const w=Math.max(...L.map(t=>[...t].reduce((n,c)=>n+(c>'\u2e80'?13:7.8),0)))+6,h=L.length*15+4;let m=0,mh=w*h*.04;for(const[x,y]of o.inn){const b=[x-w/2,y-h/2,x+w/2,y+h/2],k=hit(b);if(k<mh||!k&&!m){m=b;mh=k;if(!k)break}}return m};
   for(const r of D.A){if(r===a.r)continue;const x0=Math.max(0,X(r.box[0])),x1=Math.min(W,X(r.box[2])),y0=Math.max(0,Y(r.box[3])),y1=Math.min(H,Y(r.box[1]));if(x1-x0<8||y1-y0<8||Math.max(X(r.box[2])-X(r.box[0]),Y(r.box[1])-Y(r.box[3]))<44)continue;
@@ -430,7 +437,7 @@ function browseTowns(only){
   $('browse').open=true;
   mark('town');
   if(!only){$('list').innerHTML=`<h3>先選縣市</h3><div class="chips">${D.COUNTY.map(c=>`<button type="button" data-k="${c}">${c}</button>`).join('')}</div>`;return}
-  $('list').innerHTML=`<h3>${esc(only)}</h3><div class="chips">${D.T.filter(t=>t.county===only).map(t=>`<button type="button" data-q="${esc(t.county+t.name)}">${esc(t.name)}</button>`).join('')}</div>`;
+  $('list').innerHTML=[only].flat().map(k=>`<h3>${esc(k)}</h3><div class="chips">${D.T.filter(t=>t.county===k).map(t=>`<button type="button" data-q="${esc(t.county+t.name)}">${esc(t.name)}</button>`).join('')}</div>`).join('');
   $('list').scrollIntoView({block:'nearest'});
 }
 const LOCK='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" role="img" aria-label="要密碼"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
@@ -526,7 +533,7 @@ function locate(ask){
 }
 $('here').hidden=!navigator.geolocation;$('here').onclick=()=>{$('q').blur();locate(true);scrollTo({top:0})};
 /* 每次改版就換這個數字和上面core.js的數字，舊的快取才不會和新網頁混用 */
-const get=f=>fetch(f+'?v=58').then(r=>{if(!r.ok)throw 0;return r.json()});
+const get=f=>fetch(f+'?v=59').then(r=>{if(!r.ok)throw 0;return r.json()});
 Promise.all([...['towns','places','villages','bounds'].map(n=>get(n+'.json')),[],get('sites.json').catch(()=>[]),get('sites.lock.json').catch(()=>null),get('areas.json').catch(()=>[])]).then(async x=>{
   D=Core.build(...x);D.addAreas(x[7]);await useLock(x[6]);drawCats();
   const go=d=>{const q=pending||d?.q;if(q)search(q);else locate()};

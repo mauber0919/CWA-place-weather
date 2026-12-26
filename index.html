@@ -464,7 +464,7 @@ function locate(ask){
   if(!navigator.geolocation||!D)return;
   if(ask)turn++;
   const me=turn,busy=()=>me!==turn||!ask&&(cur||$('q').value),stop=t=>{if(me===turn)$('say').textContent=ask?t:''};
-  $('say').textContent='定位中';
+  $('say').textContent='定位中';setTimeout(()=>{if($('say').textContent==='定位中')stop('抓不到位置，等一下再試。')},20000); // 有些App內建的瀏覽器不會回應
   navigator.geolocation.getCurrentPosition(({coords:c})=>{
     if(busy())return stop('');
     if(c.accuracy>3000)return stop('定位誤差太大，沒有查。');

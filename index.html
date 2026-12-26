@@ -100,7 +100,7 @@ footer a{color:inherit}
 <header><div class="in">
 <h1>出差查天氣</h1>
 <form id="f" role="search">
-<div class="box"><input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="地名" placeholder="要去哪？🥾">
+<div class="box"><input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="地名" placeholder="想去哪？🥾">
 <button id="here" type="button" aria-label="查目前位置" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
 <button id="mic" type="button" aria-label="用說的" hidden><svg width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
 <button id="go" aria-label="查"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="M15.6 15.6 21 21"/></svg></button></div>
@@ -125,7 +125,7 @@ footer a{color:inherit}
 <p>個人製作，非中央氣象署網站，預報以中央氣象署頁面為準。</p>
 <p><a href="sources.html">資料來源</a>：中央氣象署、國土測繪中心<span id="sent">、© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap貢獻者</a></span></p>
 </div></footer>
-<script src="core.js?v=50"></script>
+<script src="core.js?v=51"></script>
 <script src="osm.js"></script>
 <script>Osm.ready.then(on=>{document.getElementById('sent').hidden=!on})</script>
 <script>try{for(const k of Object.keys(localStorage))if(k==='cwa-key'||k==='cwa-count'||k.startsWith('cwa-f-'))localStorage.removeItem(k)}catch{}</script>
@@ -511,7 +511,7 @@ function locate(ask){
 }
 $('here').hidden=!navigator.geolocation;$('here').onclick=()=>{$('q').blur();locate(true);scrollTo({top:0})};
 /* 每次改版就換這個數字和上面core.js的數字，舊的快取才不會和新網頁混用 */
-const get=f=>fetch(f+'?v=50').then(r=>{if(!r.ok)throw 0;return r.json()});
+const get=f=>fetch(f+'?v=51').then(r=>{if(!r.ok)throw 0;return r.json()});
 Promise.all([...['towns','places','villages','bounds'].map(n=>get(n+'.json')),[],get('sites.json').catch(()=>[]),get('sites.lock.json').catch(()=>null)]).then(async x=>{
   D=Core.build(...x);await useLock(x[6]);drawCats();
   const go=d=>{const q=pending||d?.q;if(q)search(q);else locate()};

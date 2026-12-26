@@ -120,7 +120,7 @@
       return { q: full, anchors: [] };
     }
     const addSites = L => { for (const s of L) { const e = site(s); e.keys = keysOf(e); S.push(e); if (e.r) { e.r.name = e.name; A.push(e.r); } } };
-    return { T, P, V, S, A, addAreas, addSites, B, box, COUNTY, find, nearest, townsOf, townsAt, km };
+    return { T, P, V, S, A, addAreas, addSites, B, box, COUNTY, inRing, find, nearest, townsOf, townsAt, km };
   }
   root.Core = { build, SITE: ['防災警戒', '優先', '關注'], BRANCH: ['新竹', '臺中', '南投', '嘉義', '屏東', '臺東', '花蓮', '宜蘭'].map(x => x + '分署'), CAT, LEISURE, SEA, norm, clean, CLOSE, NEAR };
   if (typeof module !== 'undefined') module.exports = root.Core;
